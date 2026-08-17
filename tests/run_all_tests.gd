@@ -5,6 +5,7 @@ const TestFrameworkScript = preload("res://tests/test_framework.gd")
 const TEST_SCRIPTS: Array[String] = [
     "res://tests/test_project_boot.gd",
     "res://tests/test_content_data.gd",
+    "res://tests/test_player_combat_state.gd",
 ]
 
 
