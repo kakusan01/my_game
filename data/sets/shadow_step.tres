@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SetDefinitionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://domain/set_definition_data.gd" id="1_set"]
+
+[resource]
+script = ExtResource("1_set")
+set_id = &"shadow_step"
+threshold_effects = {2: {&"dodge_invulnerability": 0.12}, 3: {&"perfect_dodge_crit_chance": 0.15, &"perfect_dodge_crit_duration": 4.0}, 5: {&"dodge_energy_restore": 1.0, &"dodge_energy_restore_cooldown": 5.0}}

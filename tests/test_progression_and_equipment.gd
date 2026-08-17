@@ -1,0 +1,82 @@
+extends RefCounted
+
+const GameSaveScript = preload("res://domain/game_save.gd")
+const ItemDataScript = preload("res://domain/item_data.gd")
+const RecipeDataScript = preload("res://domain/recipe_data.gd")
+const SetDefinitionDataScript = preload("res://domain/set_definition_data.gd")
+const EquipmentServiceScript = preload("res://domain/equipment_service.gd")
+const ExperienceServiceScript = preload("res://systems/experience_service.gd")
+
+
+func run(t) -> void:
+    _test_progression(t)
+    _test_equipment_sets(t)
+    _test_crafting(t)
+
+
+func _test_progression(t) -> void:
+    var service = ExperienceServiceScript.new()
+    var save = GameSaveScript.new()
+
+    t.assert_equal(service.grant(save, 100), [], "non-milestone levels do not offer seals")
+    t.assert_equal(save.level, 2, "experience gains level the save")
+
+    var level_three_offers = service.grant(save, 100)
+    t.assert_equal(save.level, 3, "experience reaches the first seal level")
+    t.assert_equal(level_three_offers.size(), 3, "level three offers exactly three seals")
+
+    save.seals.append(level_three_offers[0])
+    var level_six_offers = service.grant(save, 300)
+    t.assert_equal(save.level, 6, "experience reaches the second seal level")
+    t.assert_equal(level_six_offers.size(), 3, "level six offers exactly three seals")
+    t.assert_true(not level_six_offers.has(level_three_offers[0]), "chosen seals never reappear")
+
+    service.grant(save, 10000)
+    t.assert_equal(save.level, 10, "experience cannot exceed the chapter level cap")
+
+
+func _test_equipment_sets(t) -> void:
+    var service = EquipmentServiceScript.new()
+    var effects = service.calculate(_make_residual_moon_items(2, ItemDataScript.Rarity.PURPLE))
+    t.assert_equal(effects[&"potion_heal_speed"], 0.20, "two-piece sustain activates")
+
+    effects = service.calculate(_make_residual_moon_items(3, ItemDataScript.Rarity.PURPLE))
+    t.assert_equal(effects[&"extra_energy_proc_chance"], 0.15, "three-piece energy effect activates")
+
+    effects = service.calculate(_make_residual_moon_items(5, ItemDataScript.Rarity.ORANGE))
+    t.assert_equal(effects[&"ranged_hit_damage_reduction_duration"], 3.0, "five-piece ranged guard lasts three seconds")
+
+    effects = service.calculate(_make_residual_moon_items(5, ItemDataScript.Rarity.BLUE))
+    t.assert_true(not effects.has(&"potion_heal_speed"), "blue set items do not count toward set thresholds")
+
+    effects = service.calculate(_make_residual_moon_items(5, ItemDataScript.Rarity.WHITE))
+    t.assert_true(not effects.has(&"extra_energy_proc_chance"), "white set items do not count toward set thresholds")
+
+
+func _test_crafting(t) -> void:
+    var service = EquipmentServiceScript.new()
+    var recipe = load("res://data/recipes/residual_moon_blade.tres") as RecipeDataScript
+    t.assert_equal(recipe.id, &"residual_moon_blade", "blade recipe has a stable ID")
+
+    var insufficient_materials: Dictionary[StringName, int] = {&"red_yan_core": 1}
+    t.assert_true(not service.can_craft(recipe, insufficient_materials), "crafting rejects insufficient boss materials")
+    t.assert_equal(service.craft(recipe, insufficient_materials), null, "failed crafting has no output")
+    t.assert_equal(insufficient_materials[&"red_yan_core"], 1, "failed crafting does not deduct materials")
+
+    var materials: Dictionary[StringName, int] = {&"red_yan_core": 2}
+    t.assert_true(service.can_craft(recipe, materials), "boss material unlocks blade recipe")
+    var crafted_item = service.craft(recipe, materials)
+    t.assert_equal(crafted_item.id, &"residual_blade", "crafting returns the recipe melee weapon")
+    t.assert_equal(materials[&"red_yan_core"], 0, "successful crafting deducts required materials")
+    t.assert_true(not service.is_direct_drop_allowed(crafted_item), "melee weapons are never direct drops")
+
+
+func _make_residual_moon_items(count: int, rarity: ItemDataScript.Rarity) -> Array[ItemDataScript]:
+    var items: Array[ItemDataScript] = []
+    for index in count:
+        var item = ItemDataScript.new()
+        item.id = StringName("residual_moon_%d" % index)
+        item.rarity = rarity
+        item.set_id = &"residual_moon"
+        items.append(item)
+    return items

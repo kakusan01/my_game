@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SetDefinitionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://domain/set_definition_data.gd" id="1_set"]
+
+[resource]
+script = ExtResource("1_set")
+set_id = &"black_armor"
+threshold_effects = {2: {&"damage_taken_reduction": 0.08}, 3: {&"melee_defense": 0.08}, 5: {&"low_health_shield": 1.0, &"low_health_shield_threshold": 0.3, &"low_health_shield_cooldown": 45.0}}

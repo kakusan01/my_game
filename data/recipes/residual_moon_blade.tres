@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://domain/recipe_data.gd" id="1_recipe"]
+[ext_resource type="Resource" path="res://data/items/residual_blade.tres" id="2_blade"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"residual_moon_blade"
+output_item = ExtResource("2_blade")
+required_materials = {&"red_yan_core": 2}

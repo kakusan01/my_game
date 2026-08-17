@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SetDefinitionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://domain/set_definition_data.gd" id="1_set"]
+
+[resource]
+script = ExtResource("1_set")
+set_id = &"thunder_break"
+threshold_effects = {2: {&"attack": 0.08}, 3: {&"melee_attack_speed": 0.1, &"melee_energy_restore": 1.0, &"melee_energy_restore_rate_limit": 0.5}, 5: {&"ranged_crit_energy_refund_ratio": 0.25}}
