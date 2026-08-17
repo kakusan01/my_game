@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://domain/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+id = &"雷火印"
+form = 1
+cooldown_seconds = 9.0
+energy_cost = 6
+damage_multiplier = 2.0
+control_seconds = 0.8
