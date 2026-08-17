@@ -9,3 +9,4 @@ slot = 3
 rarity = 3
 set_id = &"residual_moon"
 stats = {&"control_duration": 0.2}
+acquisition = 1

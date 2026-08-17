@@ -28,8 +28,13 @@ func _test_progression(t) -> void:
     save.seals.append(level_three_offers[0])
     var level_six_offers = service.grant(save, 300)
     t.assert_equal(save.level, 6, "experience reaches the second seal level")
-    t.assert_equal(level_six_offers.size(), 3, "level six offers exactly three seals")
-    t.assert_true(not level_six_offers.has(level_three_offers[0]), "chosen seals never reappear")
+    t.assert_equal(level_six_offers.size(), 2, "level six only offers seals not shown at level three")
+    for seal_id in level_six_offers:
+        t.assert_true(not level_three_offers.has(seal_id), "unselected level-three seals never reappear")
+
+    var level_nine_offers = service.grant(save, 300)
+    t.assert_equal(save.level, 9, "experience reaches the third seal level")
+    t.assert_equal(level_nine_offers.size(), 0, "level nine has no duplicate seal offers remaining")
 
     service.grant(save, 10000)
     t.assert_equal(save.level, 10, "experience cannot exceed the chapter level cap")
@@ -52,6 +57,11 @@ func _test_equipment_sets(t) -> void:
     effects = service.calculate(_make_residual_moon_items(5, ItemDataScript.Rarity.WHITE))
     t.assert_true(not effects.has(&"extra_energy_proc_chance"), "white set items do not count toward set thresholds")
 
+    effects = service.calculate(_make_set_items(&"vermilion_hunt", 5, ItemDataScript.Rarity.PURPLE))
+    t.assert_equal(effects[&"ranged_hit_finisher_crit_proc_chance"], 0.20, "vermilion ranged hits have a twenty percent finisher-crit proc")
+    t.assert_equal(effects[&"next_melee_finisher_guaranteed_crit"], 1.0, "vermilion proc grants the next-finisher critical state")
+    t.assert_equal(effects[&"ranged_hit_finisher_crit_proc_cooldown_seconds"], 1.0, "vermilion proc has an independent rate limit")
+
 
 func _test_crafting(t) -> void:
     var service = EquipmentServiceScript.new()
@@ -70,13 +80,22 @@ func _test_crafting(t) -> void:
     t.assert_equal(materials[&"red_yan_core"], 0, "successful crafting deducts required materials")
     t.assert_true(not service.is_direct_drop_allowed(crafted_item), "melee weapons are never direct drops")
 
+    var melee_item = ItemDataScript.new()
+    melee_item.slot = ItemDataScript.Slot.MELEE_WEAPON
+    melee_item.acquisition = ItemDataScript.Acquisition.BOSS_DROP
+    t.assert_equal(melee_item.acquisition, ItemDataScript.Acquisition.CRAFT_ONLY, "melee weapons cannot be classified as Boss drops")
+
 
 func _make_residual_moon_items(count: int, rarity: ItemDataScript.Rarity) -> Array[ItemDataScript]:
+    return _make_set_items(&"residual_moon", count, rarity)
+
+
+func _make_set_items(set_id: StringName, count: int, rarity: ItemDataScript.Rarity) -> Array[ItemDataScript]:
     var items: Array[ItemDataScript] = []
     for index in count:
         var item = ItemDataScript.new()
-        item.id = StringName("residual_moon_%d" % index)
+        item.id = StringName("%s_%d" % [set_id, index])
         item.rarity = rarity
-        item.set_id = &"residual_moon"
+        item.set_id = set_id
         items.append(item)
     return items

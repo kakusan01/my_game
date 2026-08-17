@@ -33,8 +33,9 @@ func grant(save: GameSave, amount: int) -> Array[StringName]:
 func _available_seals(save: GameSave) -> Array[StringName]:
     var offers: Array[StringName] = []
     for seal_id in SEAL_POOL:
-        if not save.seals.has(seal_id):
+        if not save.seals.has(seal_id) and not save.offered_seals.has(seal_id):
             offers.append(seal_id)
         if offers.size() == 3:
             break
+    save.offered_seals.append_array(offers)
     return offers

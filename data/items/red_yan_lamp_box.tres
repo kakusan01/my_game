@@ -9,3 +9,4 @@ slot = 1
 rarity = 3
 set_id = &"residual_moon"
 stats = {&"ranged_attack": 14.0}
+acquisition = 1
