@@ -1,5 +1,7 @@
 extends Node
 
+const GameSave = preload("res://domain/game_save.gd")
+
 signal save_changed
 
 var save: GameSave

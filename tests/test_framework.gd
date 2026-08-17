@@ -21,7 +21,11 @@ func run(test_scripts: Array[String]) -> int:
             failures.append("could not load test script: %s" % test_path)
             continue
 
-        var test_case := test_script.new()
+        if not test_script.can_instantiate():
+            failures.append("could not instantiate test script: %s" % test_path)
+            continue
+
+        var test_case: Object = test_script.new()
         if not test_case.has_method("run"):
             failures.append("test script has no run method: %s" % test_path)
             continue

@@ -13,7 +13,7 @@ const EXPECTED_KEYCODES = {
 }
 
 
-func run(t: TestFramework) -> void:
+func run(t) -> void:
     t.assert_true(ProjectSettings.has_setting("application/config/name"), "project has a name")
     for action in EXPECTED_KEYCODES:
         t.assert_true(InputMap.has_action(action), "%s action exists" % action)
