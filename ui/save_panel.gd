@@ -4,10 +4,11 @@ extends PanelContainer
 const SaveServiceScript = preload("res://domain/save_service.gd")
 
 var _service := SaveServiceScript.new()
+var game_state: Node
 
 
 func _ready() -> void:
-	_set_status("存档保存在浏览器/本机。可导出备份，或粘贴 JSON 导入。")
+	call_deferred("restore_saved_game")
 
 
 func save_current_game() -> void:
@@ -20,8 +21,22 @@ func save_current_game() -> void:
 
 
 func load_saved_game() -> void:
-	_apply_save(_service.load_game())
-	_set_status("已载入保存的进度。")
+	restore_saved_game()
+
+
+func restore_saved_game() -> void:
+	var result: Dictionary = _service.try_load_game()
+	if result[&"status"] == SaveService.LoadStatus.LOADED:
+		_apply_save(result[&"save"])
+		_set_status("已载入保存的进度。")
+		return
+	if result[&"status"] == SaveService.LoadStatus.NO_SAVE:
+		_set_status("没有已有存档；当前进度保持不变。")
+		return
+	if result[&"status"] == SaveService.LoadStatus.UNREADABLE:
+		_set_status("存档无法读取；当前进度保持不变。")
+		return
+	_set_status("存档无效；当前进度保持不变。")
 
 
 func export_current_game() -> void:
@@ -42,11 +57,11 @@ func import_pasted_game() -> void:
 	if text_edit == null or text_edit.text.strip_edges().is_empty():
 		_set_status("请先粘贴导出的 JSON。")
 		return
-	var parsed: Variant = JSON.parse_string(text_edit.text)
-	if not (parsed is Dictionary):
-		_set_status("导入失败：JSON 格式无效。")
+	var result: Dictionary = _service.try_import_json(text_edit.text)
+	if result[&"status"] != SaveService.LoadStatus.LOADED:
+		_set_status("导入失败：%s" % result[&"message"])
 		return
-	_apply_save(_service.import_json(text_edit.text))
+	_apply_save(result[&"save"])
 	_set_status("备份已导入并应用。")
 
 
@@ -61,6 +76,8 @@ func _apply_save(save: GameSave) -> void:
 
 
 func _game_state() -> Node:
+	if game_state != null:
+		return game_state
 	return get_node_or_null("/root/GameState") if is_inside_tree() else null
 
 
