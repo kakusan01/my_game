@@ -20,6 +20,7 @@ All raster art is original for this project. The permanent palette is deep indig
 - `audio/music/residual_moon_boss.ogg` — looping combat ostinato; phase three adds a distorted drum/human-breath layer in runtime.
 - `audio/music/residual_moon_phase_three.ogg` — distorted drum/human-breath layer introduced only in phase three.
 - `audio/sfx/melee_hit_recovery.ogg` — effective melee hit plus energy recovery.
+- `audio/sfx/hit.ogg` — generic confirmed-damage impact for player and enemy hit paths.
 - `audio/sfx/remote_energy_spend.ogg` — ranged energy spend/cast.
 - `audio/sfx/cast.ogg` — generic ability cast.
 - `audio/sfx/control_confirm.ogg` — successful control confirmation.

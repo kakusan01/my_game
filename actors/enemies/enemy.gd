@@ -8,9 +8,10 @@ const EnemyTelegraphScript = preload("res://actors/enemies/enemy_telegraph.gd")
 signal died(enemy_id: StringName, is_boss: bool)
 signal action_telegraphed(action_name: StringName, color: Color)
 signal control_applied(duration_seconds: float)
+signal damage_received(amount: float)
 
 enum Archetype { WANDERING_SOUL, PAPER_PUPPET, LAMP_WISP, RIFT_CONTRACT_ATTENDANT }
-enum AiState { IDLE, CHASING, TELEGRAPHING, ATTACKING, CONTROLLED, DEAD }
+enum AiState { IDLE, CHASING, TELEGRAPHING, ATTACKING, CONTROLLED, HIT, DEAD }
 
 @export var enemy_id: StringName = &"wandering_soul"
 @export var archetype := Archetype.WANDERING_SOUL
@@ -29,9 +30,12 @@ var attack_ready_at := 0.0
 var interruptible_until := 0.0
 var target: Node2D
 var _base_visual_region := Rect2()
+var _hit_visual_until := 0.0
+var last_rendered_state := AiState.IDLE
 
 @onready var _visual: Sprite2D = get_node_or_null("Visual")
 @onready var _animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
+@onready var _hit_sfx: AudioStreamPlayer2D = get_node_or_null("HitSfx")
 
 
 func _ready() -> void:
@@ -44,11 +48,15 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if is_defeated:
+		ai_state = AiState.DEAD
+		velocity = Vector2.ZERO
+		_update_visual()
 		return
 	var now := _now_seconds()
 	if now < controlled_until:
 		ai_state = AiState.CONTROLLED
 		velocity = Vector2.ZERO
+		_update_visual()
 		return
 	if target != null and is_instance_valid(target):
 		_run_archetype_ai(now)
@@ -60,17 +68,23 @@ func _physics_process(_delta: float) -> void:
 
 
 ## Compatible with PlayerCombatEffect: targets need only expose this method.
-func take_damage(amount: float, _source: Node = null) -> void:
+func take_damage(amount: float, _source: Node = null) -> float:
 	if is_defeated or _now_seconds() < shielded_until:
-		return
+		return 0.0
 	var result := CombatResolverScript.resolve(
 		{"damage": amount},
 		{"health": health, "defense": defense},
 		_now_seconds()
 	)
 	var applied := result.damage
+	if applied <= 0.0:
+		return 0.0
 	health = maxf(0.0, health - applied)
+	damage_received.emit(applied)
+	_hit_visual_until = _now_seconds() + 0.2
 	_play_animation(&"hit")
+	if _hit_sfx != null:
+		_hit_sfx.play()
 	if _visual != null:
 		var tween := create_tween()
 		_visual.modulate = Color("ff8a62")
@@ -82,16 +96,22 @@ func take_damage(amount: float, _source: Node = null) -> void:
 		if _visual != null:
 			create_tween().tween_property(_visual, "modulate:a", 0.0, 0.55)
 		died.emit(enemy_id, is_boss)
+	_update_visual()
+	return applied
 
 
-func apply_control(duration_seconds: float) -> void:
-	if is_defeated:
-		return
-	controlled_until = maxf(controlled_until, _now_seconds() + maxf(0.0, duration_seconds))
+func apply_control(duration_seconds: float) -> bool:
+	var applied_duration := maxf(0.0, duration_seconds)
+	if is_defeated or applied_duration <= 0.0:
+		return false
+	controlled_until = maxf(controlled_until, _now_seconds() + applied_duration)
+	ai_state = AiState.CONTROLLED
 	if _visual != null:
 		_visual.modulate = Color("55e6ef")
-		create_tween().tween_property(_visual, "modulate", Color.WHITE, maxf(0.15, duration_seconds))
-	control_applied.emit(maxf(0.0, duration_seconds))
+		create_tween().tween_property(_visual, "modulate", Color.WHITE, maxf(0.15, applied_duration))
+	_update_visual()
+	control_applied.emit(applied_duration)
+	return true
 
 
 func interrupt_action() -> void:
@@ -196,20 +216,26 @@ func _play_animation(animation_name: StringName) -> void:
 
 
 func _update_visual() -> void:
+	var visual_state := AiState.HIT if _now_seconds() < _hit_visual_until and ai_state != AiState.DEAD else ai_state
+	last_rendered_state = visual_state
 	if _visual == null or _base_visual_region.size == Vector2.ZERO:
 		return
 	if target != null and is_instance_valid(target):
 		_visual.flip_h = target.global_position.x < global_position.x
+	_visual.region_rect = visual_region_for_state(visual_state)
+
+
+func visual_region_for_state(state: AiState) -> Rect2:
 	var frame := 0
-	if ai_state == AiState.ATTACKING or ai_state == AiState.TELEGRAPHING:
+	if state == AiState.ATTACKING or state == AiState.TELEGRAPHING:
 		frame = 1
-	elif ai_state == AiState.CONTROLLED:
+	elif state == AiState.CONTROLLED or state == AiState.HIT:
 		frame = 2
-	elif ai_state == AiState.DEAD:
+	elif state == AiState.DEAD:
 		frame = 3
 	var region := _base_visual_region
-	region.position.x = _base_visual_region.position.x + _base_visual_region.size.x * frame
-	_visual.region_rect = region
+	region.position.x += _base_visual_region.size.x * frame
+	return region
 
 
 func _now_seconds() -> float:

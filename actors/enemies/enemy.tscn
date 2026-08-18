@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://actors/enemies/enemy.gd" id="1_enemy"]
 [ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_roster_atlas.png" id="2_enemy_atlas"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit.ogg" id="3_hit"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 18.0
@@ -48,3 +49,7 @@ collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("CircleShape2D_enemy")
+
+[node name="HitSfx" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("3_hit")
+bus = &"Sfx"

@@ -8,12 +8,16 @@ const PlayerCombatEffectScript = preload("res://actors/player/combat_effect.gd")
 signal form_switched(form: AbilityData.Form)
 signal ability_cast(ability: AbilityData)
 signal basic_attack_started(animation_name: StringName)
+signal control_confirmed
+signal damage_received(amount: float)
 
 @export var move_speed := 280.0
 @export var jump_velocity := -460.0
 @export var dodge_speed := 560.0
 @export var dodge_duration := 0.22
 @export var basic_attack_damage := 10.0
+@export var max_health := 100.0
+@export var health := 100.0
 @export var abilities: Array[AbilityData] = []
 
 var combat_state: PlayerCombatState = PlayerCombatStateScript.new()
@@ -26,8 +30,11 @@ var equipment_stats: Dictionary[StringName, float] = {}
 var _base_move_speed := 0.0
 var _base_basic_attack_damage := 0.0
 var _attack_visual_until := 0.0
-var _visual_row := 0
-var _visual_frame := 0
+var _action_visual_started := 0.0
+var _action_visual_clip: StringName = &""
+var _melee_combo_step := 0
+var _melee_combo_expires_at := 0.0
+var is_defeated := false
 
 @onready var _animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 @onready var _visual: Sprite2D = get_node_or_null("Visual")
@@ -36,6 +43,7 @@ var _visual_frame := 0
 @onready var _cast_sfx: AudioStreamPlayer2D = get_node_or_null("CastSfx")
 @onready var _control_sfx: AudioStreamPlayer2D = get_node_or_null("ControlSfx")
 @onready var _dodge_sfx: AudioStreamPlayer2D = get_node_or_null("DodgeSfx")
+@onready var _hit_sfx: AudioStreamPlayer2D = get_node_or_null("HitSfx")
 
 
 func _ready() -> void:
@@ -59,6 +67,10 @@ func apply_equipment_stats(stats: Dictionary[StringName, float]) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_defeated:
+		velocity = Vector2.ZERO
+		_update_visual()
+		return
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	if _dodge_remaining > 0.0:
@@ -102,18 +114,24 @@ func _start_dodge() -> void:
 	invulnerable = true
 	if _dodge_sfx != null:
 		_dodge_sfx.play()
-	if _animation_player != null and _animation_player.has_animation(&"dodge"):
-		_animation_player.play(&"dodge")
+	_play_visual_clip(&"dodge", dodge_duration)
 
 
 func _start_basic_attack() -> void:
 	_melee_hit_targets.clear()
-	current_attack_animation = &"ranged_basic_attack" if combat_state.form == AbilityData.Form.RANGED else &"melee_basic_attack"
+	var now := _now_seconds()
 	if combat_state.form == AbilityData.Form.MELEE:
-		_spawn_melee_hitbox("MeleeBasicSwing", basic_attack_damage, true)
-	if _animation_player != null and _animation_player.has_animation(current_attack_animation):
-		_animation_player.play(current_attack_animation)
-	_attack_visual_until = _now_seconds() + 0.28
+		_melee_combo_step = (_melee_combo_step % 3) + 1 if now <= _melee_combo_expires_at else 1
+		_melee_combo_expires_at = now + 0.72
+		current_attack_animation = StringName("melee_basic_%d" % _melee_combo_step)
+	else:
+		current_attack_animation = &"ranged_basic_attack"
+	if combat_state.form == AbilityData.Form.MELEE:
+		var combo_multiplier: float = [1.0, 1.1, 1.3][_melee_combo_step - 1]
+		_spawn_melee_hitbox("MeleeBasicSwing", basic_attack_damage * combo_multiplier, true, 0.0, false, current_attack_animation)
+	else:
+		_spawn_ranged_basic_effect()
+	_play_visual_clip(current_attack_animation, [0.22, 0.27, 0.34][_melee_combo_step - 1] if combat_state.form == AbilityData.Form.MELEE else 0.3)
 	basic_attack_started.emit(current_attack_animation)
 
 
@@ -138,6 +156,30 @@ func on_melee_hit(target: Object) -> void:
 		_recovery_sfx.play()
 
 
+func on_control_confirmed() -> void:
+	if _control_sfx != null:
+		_control_sfx.play()
+	control_confirmed.emit()
+
+
+func take_damage(amount: float, _source: Node = null) -> float:
+	if is_defeated or invulnerable:
+		return 0.0
+	var applied := maxf(0.0, amount)
+	if applied <= 0.0:
+		return 0.0
+	health = maxf(0.0, health - applied)
+	damage_received.emit(applied)
+	if _hit_sfx != null:
+		_hit_sfx.play()
+	if health <= 0.0:
+		is_defeated = true
+		_play_visual_clip(&"death", 0.8)
+	else:
+		_play_visual_clip(&"hit", 0.2)
+	return applied
+
+
 func _abilities_for_current_form() -> Array[AbilityData]:
 	var result: Array[AbilityData] = []
 	for ability in abilities:
@@ -160,24 +202,29 @@ func _spawn_skill_effect(ability: AbilityData) -> void:
 			false,
 			self,
 			ability.control_seconds,
-			ability.can_interrupt
+			ability.can_interrupt,
+			_animation_name_for_ability(ability)
 		)
 		add_child(projectile)
 	else:
-		_spawn_melee_hitbox("%sHitbox" % ability.id, damage, true, ability.control_seconds, ability.can_interrupt)
+		_spawn_melee_hitbox(
+			"%sHitbox" % ability.id,
+			damage,
+			true,
+			ability.control_seconds,
+			ability.can_interrupt,
+			_animation_name_for_ability(ability)
+		)
 
 
 func _play_ability_feedback(ability: AbilityData) -> void:
 	var animation_name := _animation_name_for_ability(ability)
-	if _animation_player != null and _animation_player.has_animation(animation_name):
-		_animation_player.play(animation_name)
-	_attack_visual_until = _now_seconds() + 0.36
+	var duration: float = {&"melee_q": 0.34, &"melee_e": 0.42, &"melee_r": 0.5, &"ranged_q": 0.32, &"ranged_e": 0.44, &"ranged_r": 0.56}.get(animation_name, 0.36)
+	_play_visual_clip(animation_name, duration)
 	if ability.form == AbilityData.Form.RANGED and _remote_sfx != null:
 		_remote_sfx.play()
 	elif _cast_sfx != null:
 		_cast_sfx.play()
-	if ability.control_seconds > 0.0 and _control_sfx != null:
-		_control_sfx.play()
 
 
 func _animation_name_for_ability(ability: AbilityData) -> StringName:
@@ -194,35 +241,62 @@ func _update_visual() -> void:
 	if _visual == null:
 		return
 	_visual.flip_h = _facing < 0.0
-	var row := 0
-	var row_y := 0.0
-	var frame_count := 4
-	var speed := 4.0
-	if _now_seconds() < _attack_visual_until:
-		row = 5 if combat_state.form == AbilityData.Form.MELEE else 8
-		row_y = 530.0 if combat_state.form == AbilityData.Form.MELEE else 850.0
-		frame_count = 4
-		speed = 12.0
-	elif _dodge_remaining > 0.0:
-		row = 3
-		row_y = 315.0
-		frame_count = 4
-		speed = 15.0
-	elif not is_on_floor():
-		row = 2
-		row_y = 210.0
-		frame_count = 2
-		speed = 5.0
-	elif absf(velocity.x) > 10.0:
-		row = 1
-		row_y = 105.0
-		frame_count = 6
-		speed = 10.0
-	var frame := int(_now_seconds() * speed) % frame_count
-	if row != _visual_row or frame != _visual_frame:
-		_visual_row = row
-		_visual_frame = frame
-		_visual.region_rect = Rect2(frame * 100.0, row_y, 100.0, 110.0)
+	var now := _now_seconds()
+	var clip := _action_visual_clip if now < _attack_visual_until else &""
+	var elapsed := now - _action_visual_started if clip != &"" else now
+	if clip == &"":
+		_action_visual_clip = &""
+		if is_defeated:
+			clip = &"death"
+		elif _dodge_remaining > 0.0:
+			clip = &"dodge"
+		elif not is_on_floor():
+			clip = &"jump"
+		elif absf(velocity.x) > 10.0:
+			clip = &"run"
+		else:
+			clip = &"idle"
+	var data := _clip_data(clip)
+	var frame_count := int(data[&"frames"])
+	var frame := mini(int(elapsed * float(data[&"fps"])), frame_count - 1)
+	if bool(data[&"loop"]):
+		frame %= frame_count
+	_visual.region_rect = visual_region_for_clip(clip, frame)
+
+
+func _play_visual_clip(clip: StringName, duration: float) -> void:
+	_action_visual_clip = clip
+	_action_visual_started = _now_seconds()
+	_attack_visual_until = _action_visual_started + duration
+	if _animation_player != null and _animation_player.has_animation(clip):
+		_animation_player.play(clip)
+
+
+func visual_region_for_clip(clip: StringName, frame: int) -> Rect2:
+	var data := _clip_data(clip)
+	var origin: Vector2 = data[&"origin"]
+	var cell: Vector2 = data[&"cell"]
+	return Rect2(origin + Vector2(cell.x * clampi(frame, 0, int(data[&"frames"]) - 1), 0.0), cell)
+
+
+func _clip_data(clip: StringName) -> Dictionary:
+	match clip:
+		&"run": return {&"origin": Vector2(0, 105), &"cell": Vector2(100, 110), &"frames": 6, &"fps": 10.0, &"loop": true}
+		&"jump": return {&"origin": Vector2(0, 210), &"cell": Vector2(100, 110), &"frames": 2, &"fps": 5.0, &"loop": false}
+		&"dodge": return {&"origin": Vector2(0, 315), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 15.0, &"loop": false}
+		&"hit": return {&"origin": Vector2(0, 420), &"cell": Vector2(100, 110), &"frames": 2, &"fps": 10.0, &"loop": false}
+		&"death": return {&"origin": Vector2(200, 420), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 5.0, &"loop": false}
+		&"melee_basic_1": return {&"origin": Vector2(0, 530), &"cell": Vector2(100, 110), &"frames": 3, &"fps": 13.0, &"loop": false}
+		&"melee_basic_2": return {&"origin": Vector2(300, 530), &"cell": Vector2(100, 110), &"frames": 3, &"fps": 11.0, &"loop": false}
+		&"melee_basic_3": return {&"origin": Vector2(600, 530), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 12.0, &"loop": false}
+		&"melee_q": return {&"origin": Vector2(0, 640), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 12.0, &"loop": false}
+		&"melee_e": return {&"origin": Vector2(400, 640), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 9.0, &"loop": false}
+		&"melee_r": return {&"origin": Vector2(800, 640), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 8.0, &"loop": false}
+		&"ranged_basic_attack": return {&"origin": Vector2(0, 750), &"cell": Vector2(100, 110), &"frames": 3, &"fps": 10.0, &"loop": false}
+		&"ranged_q": return {&"origin": Vector2(0, 850), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 12.0, &"loop": false}
+		&"ranged_e": return {&"origin": Vector2(400, 960), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 9.0, &"loop": false}
+		&"ranged_r": return {&"origin": Vector2(800, 1070), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 7.0, &"loop": false}
+		_: return {&"origin": Vector2(0, 0), &"cell": Vector2(100, 110), &"frames": 4, &"fps": 4.0, &"loop": true}
 
 
 func _spawn_melee_hitbox(
@@ -230,7 +304,8 @@ func _spawn_melee_hitbox(
 	damage: float,
 	restores_energy: bool,
 	control_seconds := 0.0,
-	can_interrupt := false
+	can_interrupt := false,
+	visual_style: StringName = &"melee_basic_1"
 ) -> void:
 	var hitbox := PlayerCombatEffectScript.new()
 	hitbox.name = effect_name
@@ -243,9 +318,28 @@ func _spawn_melee_hitbox(
 		restores_energy,
 		self,
 		control_seconds,
-		can_interrupt
+		can_interrupt,
+		visual_style
 	)
 	add_child(hitbox)
+
+
+func _spawn_ranged_basic_effect() -> void:
+	var projectile := PlayerCombatEffectScript.new()
+	projectile.name = "RangedBasicProjectile"
+	projectile.position = Vector2(_facing * 28.0, -8.0)
+	projectile.configure(
+		PlayerCombatEffectScript.Kind.PROJECTILE,
+		basic_attack_damage * 0.8,
+		0.65,
+		Vector2(_facing * 560.0, 0.0),
+		false,
+		self,
+		0.0,
+		false,
+		&"ranged_basic_attack"
+	)
+	add_child(projectile)
 
 
 func _on_form_changed(form: AbilityData.Form) -> void:

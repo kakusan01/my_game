@@ -12,10 +12,10 @@ move_speed = 120.0
 
 [node name="Visual" parent="." index="0"]
 position = Vector2(0, -34)
-scale = Vector2(0.32, 0.32)
-region_rect = Rect2(0, 600, 384, 320)
+scale = Vector2(0.42, 0.42)
+region_rect = Rect2(0, 410, 256, 205)
 
-[node name="WarningSfx" type="AudioStreamPlayer2D" parent="." index="3"]
+[node name="WarningSfx" type="AudioStreamPlayer2D" parent="." index="4"]
 stream = ExtResource("3_warning")
 volume_db = -1.0
 bus = &"Sfx"

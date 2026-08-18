@@ -28,11 +28,18 @@ func run(t) -> void:
 	enemy.health = 20.0
 	enemy.apply_control(1.5)
 	t.assert_true(enemy.controlled_until > Time.get_ticks_msec() / 1000.0, "enemy contract accepts control effects")
+	enemy._physics_process(0.0)
+	t.assert_equal(enemy.last_rendered_state, EnemyScript.AiState.CONTROLLED, "controlled state renders before its early return")
 	enemy.interruptible_until = Time.get_ticks_msec() / 1000.0 + 1.0
 	enemy.interrupt_action()
 	t.assert_true(enemy.attack_ready_at > Time.get_ticks_msec() / 1000.0, "interruptible enemy actions are interrupted by the target contract")
+	var enemy_damage_events := [0]
+	enemy.damage_received.connect(func(_amount: float) -> void: enemy_damage_events[0] += 1)
 	enemy.take_damage(25.0, null)
 	t.assert_true(enemy.is_defeated, "enemy target contract accepts player take_damage calls")
+	t.assert_equal(enemy_damage_events[0], 1, "enemy generic hit feedback follows confirmed damage")
+	enemy._physics_process(0.0)
+	t.assert_equal(enemy.last_rendered_state, EnemyScript.AiState.DEAD, "death state renders before its early return")
 
 	var boss := BossRedYanScript.new()
 	boss.max_health = 100.0
@@ -44,6 +51,14 @@ func run(t) -> void:
 	t.assert_equal(boss.phase, 3, "Red Yan enters alternating phase below 34 percent health")
 	t.assert_true(boss.is_transition_invulnerable(5.79), "phase transition grants a brief invulnerability window")
 	t.assert_true(not boss.is_transition_invulnerable(5.81), "phase transition invulnerability never exceeds 0.8 seconds")
+	var boss_regions: Dictionary[String, bool] = {}
+	for boss_phase in [1, 2, 3]:
+		boss.phase = boss_phase
+		for state in [EnemyScript.AiState.IDLE, EnemyScript.AiState.TELEGRAPHING, EnemyScript.AiState.CONTROLLED, EnemyScript.AiState.HIT, EnemyScript.AiState.DEAD]:
+			var region := boss.visual_region_for_state(state)
+			t.assert_true(region.position.x >= 0.0 and region.position.y >= 0.0 and region.end.x <= 1536.0 and region.end.y <= 1024.0, "Boss phase/state rect stays inside atlas")
+			boss_regions[str(region)] = true
+	t.assert_equal(boss_regions.size(), 15, "Boss phase/state table never overlaps")
 	var lamp_wisp := EnemyScript.new()
 	lamp_wisp.archetype = EnemyScript.Archetype.LAMP_WISP
 	var player_target := Node2D.new()

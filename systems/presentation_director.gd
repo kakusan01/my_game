@@ -3,6 +3,9 @@ extends Node
 
 const FADE_SECONDS := 1.35
 
+var boss_mix_active := false
+var phase_three_layer_active := false
+
 @onready var _exploration: AudioStreamPlayer = $Exploration
 @onready var _boss: AudioStreamPlayer = $Boss
 @onready var _phase_three: AudioStreamPlayer = $PhaseThree
@@ -27,20 +30,33 @@ func _ready() -> void:
 
 
 func _on_boss_phase_changed(phase: int) -> void:
-	if phase == 2:
-		if not _boss.playing:
-			_boss.volume_db = -36.0
+	if phase >= 2:
+		_ensure_boss_mix()
+	if phase >= 3:
+		if not _phase_three.playing:
+			_phase_three.volume_db = -30.0
+			if is_inside_tree():
+				_phase_three.play()
+		if is_inside_tree():
+			create_tween().tween_property(_phase_three, "volume_db", -7.0, 0.8)
+		else:
+			_phase_three.volume_db = -7.0
+		phase_three_layer_active = true
+
+
+func _ensure_boss_mix() -> void:
+	if not _boss.playing:
+		_boss.volume_db = -36.0
+		if is_inside_tree():
 			_boss.play()
+	if is_inside_tree():
 		var tween := create_tween().set_parallel(true)
 		tween.tween_property(_exploration, "volume_db", -36.0, FADE_SECONDS)
 		tween.tween_property(_boss, "volume_db", -4.0, FADE_SECONDS)
-	elif phase >= 3:
-		if not _boss.playing:
-			_boss.play()
-		if not _phase_three.playing:
-			_phase_three.volume_db = -30.0
-			_phase_three.play()
-		create_tween().tween_property(_phase_three, "volume_db", -7.0, 0.8)
+	else:
+		_exploration.volume_db = -36.0
+		_boss.volume_db = -4.0
+	boss_mix_active = true
 
 
 func _on_seal_cleansed(_seal_id: StringName) -> void:

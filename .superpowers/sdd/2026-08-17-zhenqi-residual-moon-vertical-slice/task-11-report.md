@@ -22,6 +22,7 @@ The player atlas has genuine alpha. The enemy generator's transparency edit visu
 - `res://assets/audio/music/residual_moon_boss.ogg`
 - `res://assets/audio/music/residual_moon_phase_three.ogg`
 - `res://assets/audio/sfx/melee_hit_recovery.ogg`
+- `res://assets/audio/sfx/hit.ogg`
 - `res://assets/audio/sfx/remote_energy_spend.ogg`
 - `res://assets/audio/sfx/cast.ogg`
 - `res://assets/audio/sfx/control_confirm.ogg`
@@ -118,11 +119,20 @@ Avoid: checkerboard pattern, gradients, existing IP motifs, intricate tiny detai
 - Main scene booted without parse/runtime errors at 1280×720; captured frame confirms HUD icons, sliders, player art and shrine tile art are rendered.
 - Main scene booted without parse/runtime errors at 1920×1080 using the same 16:9 viewport/stretch contract.
 - `tests/run_all_tests.gd`: `0 failures`.
-- Audio inspection: all ten files decode as OGG/Vorbis; music lengths are 12s/10s/10s and SFX are distinct 0.24–0.85s cues.
+- Audio inspection: all eleven files decode as OGG/Vorbis; music lengths are 12s/10s/10s and SFX are distinct 0.22–0.85s cues.
 - Music phase behavior: exploration starts looped; phase two crossfades exploration to Boss over 1.35s; phase three fades in the separate distorted drum/breath loop.
 - Visual language: melee arcs are purple/silver, projectiles/seals blue-purple, control rings cyan, Boss rift glyphs purple-black, and warm colors are momentary feedback only.
 
 ## Concerns
 
-- The generated atlases are high-resolution pixel-art masters cropped and nearest-filtered at runtime into 24-pixel-era silhouettes; a later content-polish pass could hand-pack them into exact 24×24 source cells to reduce texture memory.
+- **Deferred P2:** the generated atlases are high-resolution pixel-art masters cropped and nearest-filtered at runtime into 24-pixel-era silhouettes; a later content-polish pass should hand-pack them into exact 24×24 source cells to reduce texture memory. The Task 11 P1 fix intentionally does not attempt a broad atlas repack.
 - The headless quit path reports pre-existing ObjectDB/resource leak warnings and invalid local-save warnings; the suite still reports zero failures and the scene boots cleanly.
+
+## P1 fix round 1
+
+- The melee basic chain now selects `melee_basic_1`, `melee_basic_2`, and `melee_basic_3` sequentially, with distinct damage cadence, bounded atlas regions, Animation resources, and VFX shapes.
+- `melee_q`, `melee_e`, `melee_r`, `ranged_basic_attack`, `ranged_q`, `ranged_e`, `ranged_r`, `hit`, and `death` each use an explicit, non-overlapping player atlas clip. All player clip rectangles are validated within 1224×1285.
+- Common enemies render controlled/death states before early returns. Red Yan uses an explicit 15-entry phase/state cell mapping; tests verify uniqueness and bounds within 1536×1024.
+- A direct phase-one-to-phase-three damage transition now establishes the exploration-to-Boss crossfade before adding the phase-three percussion/breath layer.
+- `hit.ogg` plays only after positive confirmed player/enemy damage. `control_confirm.ogg` moved from cast time to a successful target `apply_control` collision result.
+- Regression coverage was added to `test_player_combat_effects.gd`, `test_combat_resolver.gd`, and `test_presentation_director.gd`.

@@ -24,11 +24,12 @@ func _ready() -> void:
 	_apply_phase_visual()
 
 
-func take_damage(amount: float, source: Node = null) -> void:
+func take_damage(amount: float, source: Node = null) -> float:
 	if is_transition_invulnerable(_now_seconds()):
-		return
-	super.take_damage(amount, source)
+		return 0.0
+	var applied := super.take_damage(amount, source)
 	refresh_phase(_now_seconds())
+	return applied
 
 
 func refresh_phase(now_seconds: float) -> void:
@@ -46,10 +47,11 @@ func is_transition_invulnerable(now_seconds: float) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_defeated:
+		refresh_phase(_now_seconds())
+	super._physics_process(delta)
 	if is_defeated:
 		return
-	refresh_phase(_now_seconds())
-	super._physics_process(delta)
 	_run_boss_actions(_now_seconds())
 
 
@@ -87,10 +89,24 @@ func _phase_for_health() -> int:
 func _apply_phase_visual() -> void:
 	if _visual == null:
 		return
-	# The three boss phases live in the lower atlas band. Orange enters only in phase three.
-	_base_visual_region = Rect2((phase - 1) * 384.0, 600.0, 384.0, 320.0)
-	_visual.region_rect = _base_visual_region
+	_base_visual_region = visual_region_for_state(AiState.IDLE)
+	_visual.region_rect = visual_region_for_state(ai_state)
 	_visual.modulate = Color("fff0d0") if phase >= 3 else Color.WHITE
+
+
+func visual_region_for_state(state: AiState) -> Rect2:
+	# Explicit 6×5 atlas cells prevent phase/state arithmetic from escaping 1536×1024.
+	var state_column := 0
+	if state == AiState.ATTACKING or state == AiState.TELEGRAPHING:
+		state_column = 1
+	elif state == AiState.CONTROLLED:
+		state_column = 2
+	elif state == AiState.HIT:
+		state_column = 3
+	elif state == AiState.DEAD:
+		state_column = 4
+	var phase_row_y: float = [410.0, 615.0, 819.0][clampi(phase - 1, 0, 2)]
+	return Rect2(state_column * 256.0, phase_row_y, 256.0, 205.0)
 
 
 func _on_boss_action_telegraphed(_action_name: StringName, _color: Color) -> void:
