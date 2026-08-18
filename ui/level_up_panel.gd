@@ -30,14 +30,10 @@ func present_from_game_state(offers: Array[StringName]) -> void:
 func choose_seal(seal_id: StringName) -> bool:
 	if _save == null or not offered_seals.has(seal_id) or _save.seals.has(seal_id):
 		return false
-	_save.seals.append(seal_id)
 	offered_seals.clear()
+	visible = false
+	_update_view()
 	seal_selected.emit(seal_id)
-	var state := _game_state()
-	if state != null:
-		state.call("set_save", _save)
-	else:
-		refresh(_save)
 	return true
 
 

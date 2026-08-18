@@ -28,6 +28,7 @@ var _enemy_start_positions: Dictionary[StringName, Vector2] = {}
 var _checkpoint_id: StringName = &"shrine_entrance"
 var _checkpoint_position := Vector2.ZERO
 var _chapter_complete := false
+var _active_seal_offers: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -139,12 +140,22 @@ func grant_experience(amount: int) -> void:
 
 
 func on_seal_selected(_seal_id: StringName) -> void:
+	if save == null or not _active_seal_offers.has(_seal_id) or save.seals.has(_seal_id):
+		return
+	save.seals.append(_seal_id)
+	_active_seal_offers.clear()
+	var game_state := _game_state()
+	if game_state != null:
+		game_state.set_save(save)
 	_present_next_seal_offers()
 
 
 func _present_next_seal_offers() -> void:
+	if not _active_seal_offers.is_empty():
+		return
 	var offers := _experience_service.surface_next_offers(save)
 	if not offers.is_empty():
+		_active_seal_offers = offers.duplicate()
 		seal_offers_available.emit(offers)
 
 

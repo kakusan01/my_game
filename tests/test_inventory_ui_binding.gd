@@ -33,7 +33,7 @@ func run(t) -> void:
 	level_panel.present_offers(offers, save)
 	t.assert_equal(level_panel.offered_seals.size(), 3, "level three shows exactly three seal choices")
 	t.assert_true(level_panel.choose_seal(offers[0]), "shown seal can be selected")
-	t.assert_true(save.seals.has(offers[0]), "selected seal persists in the save")
+	t.assert_equal(level_panel.offered_seals.size(), 0, "panel delegates persistence to the level director")
 	_test_interactive_seal_choices(t, save)
 	_test_gameplay_stat_propagation(t, save)
 
@@ -62,7 +62,7 @@ func _test_interactive_seal_choices(t, save: GameSave) -> void:
 	t.assert_equal(choices.get_child_count(), 3, "level-up panel renders three clickable seal buttons")
 	var first_choice := choices.get_child(0) as Button
 	first_choice.pressed.emit()
-	t.assert_true(offer_save.seals.has(offers[0]), "seal button is wired to choose_seal")
+	t.assert_equal(panel.offered_seals.size(), 0, "seal button forwards a selection and closes its choices")
 
 
 func _test_gameplay_stat_propagation(t, save: GameSave) -> void:

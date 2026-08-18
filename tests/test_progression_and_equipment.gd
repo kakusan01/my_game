@@ -11,6 +11,7 @@ const LevelDirectorScript = preload("res://systems/level_director.gd")
 
 func run(t) -> void:
     _test_progression(t)
+    _test_invalid_seal_selection_does_not_advance_queue(t)
     _test_equipment_sets(t)
     _test_crafting(t)
 
@@ -56,18 +57,35 @@ func _test_crossed_milestone_queue(t) -> void:
     t.assert_equal(surfaced[0].size(), 3, "first surfaced milestone has three choices")
     t.assert_equal(save.pending_seal_offers.size(), 2, "later milestone offers remain queued")
     t.assert_equal(save.seals.size(), 0, "offers are not persisted as selected before a choice")
-    save.seals.append(surfaced[0][0])
     director.on_seal_selected(surfaced[0][0])
     t.assert_equal(surfaced.size(), 2, "second milestone surfaces after selecting the first")
     t.assert_equal(save.pending_seal_offers.size(), 1, "one pending milestone remains after advancing")
+    t.assert_true(save.seals.has(surfaced[0][0]), "director persists only the selected active seal")
     for seal_id in surfaced[1]:
         t.assert_true(not surfaced[0].has(seal_id), "queued milestone never repeats a surfaced offer")
-    save.seals.append(surfaced[1][0])
     director.on_seal_selected(surfaced[1][0])
     t.assert_equal(surfaced.size(), 3, "third milestone surfaces after selecting the second")
     t.assert_equal(save.pending_seal_offers.size(), 0, "all crossed milestones are eventually presented in order")
     for seal_id in surfaced[2]:
         t.assert_true(not surfaced[0].has(seal_id) and not surfaced[1].has(seal_id), "third milestone has no duplicate offers")
+
+
+func _test_invalid_seal_selection_does_not_advance_queue(t) -> void:
+    var director := LevelDirectorScript.new()
+    var save := GameSaveScript.new()
+    var surfaced: Array[Array] = []
+    director.seal_offers_available.connect(func(offers): surfaced.append(offers))
+    director.bind_save(save)
+    director.grant_experience(500)
+    t.assert_equal(surfaced.size(), 1, "first batch surfaces after crossing level three")
+    t.assert_equal(save.pending_seal_offers.size(), 1, "level six batch remains pending")
+    director.on_seal_selected(&"forged_seal")
+    t.assert_equal(surfaced.size(), 1, "invalid ID does not surface the next batch")
+    t.assert_equal(save.pending_seal_offers.size(), 1, "invalid ID does not consume queued offers")
+    director.on_seal_selected(surfaced[0][0])
+    t.assert_equal(surfaced.size(), 2, "valid active ID advances the queue")
+    director.on_seal_selected(surfaced[0][0])
+    t.assert_equal(surfaced.size(), 2, "duplicate ID does not advance the queue")
 
 
 func _test_equipment_sets(t) -> void:
