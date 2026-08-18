@@ -1,0 +1,114 @@
+class_name Hud
+extends CanvasLayer
+
+const AbilityDataScript = preload("res://domain/ability_data.gd")
+
+var current_form := AbilityData.Form.MELEE
+var visible_ability_ids := PackedStringArray()
+var visible_abilities: Array[AbilityData] = []
+var ability_names := PackedStringArray()
+var cooldown_labels := PackedStringArray()
+var ability_disabled := PackedByteArray()
+var energy_bar_visible := false
+var energy_segments := PackedByteArray()
+
+var _abilities: Array[AbilityData] = [
+	preload("res://data/abilities/melee_q.tres"),
+	preload("res://data/abilities/melee_e.tres"),
+	preload("res://data/abilities/melee_r.tres"),
+	preload("res://data/abilities/ranged_q.tres"),
+	preload("res://data/abilities/ranged_e.tres"),
+	preload("res://data/abilities/ranged_r.tres"),
+]
+var _combat_state: PlayerCombatState
+
+@onready var _form_label: Label = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/FormLabel")
+@onready var _energy_bar: HBoxContainer = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/EnergyBar")
+@onready var _ability_labels: Array[Label] = [
+	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/Q"),
+	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/E"),
+	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/R"),
+]
+
+
+func bind_combat_state(state: PlayerCombatState) -> void:
+	if _combat_state != null and _combat_state.form_changed.is_connected(_on_form_changed):
+		_combat_state.form_changed.disconnect(_on_form_changed)
+	_combat_state = state
+	current_form = state.form
+	state.form_changed.connect(_on_form_changed)
+	_refresh()
+
+
+func set_abilities(abilities: Array[AbilityData]) -> void:
+	_abilities = abilities.duplicate()
+	_refresh()
+
+
+func _process(_delta: float) -> void:
+	if _combat_state != null:
+		_refresh()
+
+
+func _on_form_changed(form: AbilityData.Form) -> void:
+	current_form = form
+	_refresh()
+
+
+func _refresh() -> void:
+	visible_abilities.clear()
+	visible_ability_ids = PackedStringArray()
+	ability_names = PackedStringArray()
+	cooldown_labels = PackedStringArray()
+	ability_disabled = PackedByteArray()
+
+	for ability in _abilities:
+		if ability.form == current_form:
+			visible_abilities.append(ability)
+			visible_ability_ids.append(str(ability.id))
+			ability_names.append(str(ability.id))
+			var remaining := _cooldown_remaining(ability)
+			cooldown_labels.append("" if remaining <= 0.0 else "%.1f" % remaining)
+			ability_disabled.append(1 if _is_disabled(ability, remaining) else 0)
+
+	energy_bar_visible = current_form == AbilityData.Form.RANGED
+	energy_segments = PackedByteArray()
+	if energy_bar_visible:
+		var energy := _combat_state.energy if _combat_state != null else 0
+		var cap := _combat_state.energy_cap if _combat_state != null else 9
+		for segment in cap:
+			energy_segments.append(1 if segment < energy else 0)
+	_update_view()
+
+
+func _cooldown_remaining(ability: AbilityData) -> float:
+	if _combat_state == null:
+		return 0.0
+	return maxf(0.0, _combat_state.cooldown_ends.get(ability.id, 0.0) - _now_seconds())
+
+
+func _is_disabled(ability: AbilityData, cooldown_remaining: float) -> bool:
+	if cooldown_remaining > 0.0:
+		return true
+	return ability.form == AbilityData.Form.RANGED and _combat_state != null and _combat_state.energy < ability.energy_cost
+
+
+func _now_seconds() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _update_view() -> void:
+	if _form_label != null:
+		_form_label.text = "远程形态" if current_form == AbilityData.Form.RANGED else "近战形态"
+	if _energy_bar != null:
+		_energy_bar.visible = energy_bar_visible
+		for index in _energy_bar.get_child_count():
+			var segment := _energy_bar.get_child(index) as ColorRect
+			if segment != null:
+				segment.color = Color("64d9ff") if index < energy_segments.size() and energy_segments[index] else Color("263247")
+	for index in mini(_ability_labels.size(), visible_abilities.size()):
+		var label := _ability_labels[index]
+		if label != null:
+			var cooldown := cooldown_labels[index]
+			label.text = "%s  %s%s" % [["Q", "E", "R"][index], ability_names[index], "  " + cooldown if not cooldown.is_empty() else ""]
+			label.modulate = Color("7f8795") if ability_disabled[index] else Color.WHITE
