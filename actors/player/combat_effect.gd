@@ -1,0 +1,65 @@
+class_name PlayerCombatEffect
+extends Area2D
+
+enum Kind { MELEE_HITBOX, PROJECTILE }
+
+var kind := Kind.MELEE_HITBOX
+var damage := 0.0
+var lifetime_seconds := 0.16
+var movement_velocity := Vector2.ZERO
+var restores_energy := false
+var source_player: Player
+var _elapsed := 0.0
+var _hit_targets: Dictionary = {}
+
+
+func configure(
+	next_kind: Kind,
+	next_damage: float,
+	next_lifetime_seconds: float,
+	next_movement_velocity: Vector2,
+	next_restores_energy: bool,
+	next_source_player: Player
+) -> void:
+	kind = next_kind
+	damage = next_damage
+	lifetime_seconds = next_lifetime_seconds
+	movement_velocity = next_movement_velocity
+	restores_energy = next_restores_energy
+	source_player = next_source_player
+	monitoring = true
+	collision_layer = 0
+	collision_mask = 1
+	body_entered.connect(_on_target_entered)
+	area_entered.connect(_on_target_entered)
+	var collision := CollisionShape2D.new()
+	collision.name = "CollisionShape2D"
+	if kind == Kind.PROJECTILE:
+		var circle := CircleShape2D.new()
+		circle.radius = 10.0
+		collision.shape = circle
+	else:
+		var rectangle := RectangleShape2D.new()
+		rectangle.size = Vector2(54.0, 36.0)
+		collision.shape = rectangle
+	add_child(collision)
+
+
+func _physics_process(delta: float) -> void:
+	_elapsed += delta
+	if kind == Kind.PROJECTILE:
+		global_position += movement_velocity * delta
+	if _elapsed >= lifetime_seconds:
+		queue_free()
+
+
+func _on_target_entered(target: Node) -> void:
+	if target == source_player or _hit_targets.has(target):
+		return
+	_hit_targets[target] = true
+	if target.has_method("take_damage"):
+		target.call("take_damage", damage, source_player)
+	if restores_energy and source_player != null:
+		source_player.on_melee_hit(target)
+	if kind == Kind.PROJECTILE:
+		queue_free()

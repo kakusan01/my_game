@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 const AbilityDataScript = preload("res://domain/ability_data.gd")
 const PlayerCombatStateScript = preload("res://domain/player_combat_state.gd")
+const PlayerCombatEffectScript = preload("res://actors/player/combat_effect.gd")
 
 signal form_switched(form: AbilityData.Form)
 signal ability_cast(ability: AbilityData)
@@ -12,6 +13,7 @@ signal basic_attack_started(animation_name: StringName)
 @export var jump_velocity := -460.0
 @export var dodge_speed := 560.0
 @export var dodge_duration := 0.22
+@export var basic_attack_damage := 10.0
 @export var abilities: Array[AbilityData] = []
 
 var combat_state: PlayerCombatState = PlayerCombatStateScript.new()
@@ -74,6 +76,8 @@ func _start_dodge() -> void:
 func _start_basic_attack() -> void:
 	_melee_hit_targets.clear()
 	current_attack_animation = &"ranged_basic_attack" if combat_state.form == AbilityData.Form.RANGED else &"melee_basic_attack"
+	if combat_state.form == AbilityData.Form.MELEE:
+		_spawn_melee_hitbox("MeleeBasicSwing", basic_attack_damage, true)
 	if _animation_player != null and _animation_player.has_animation(current_attack_animation):
 		_animation_player.play(current_attack_animation)
 	basic_attack_started.emit(current_attack_animation)
@@ -106,11 +110,37 @@ func _abilities_for_current_form() -> Array[AbilityData]:
 
 
 func _spawn_skill_effect(ability: AbilityData) -> void:
-	var effect := Area2D.new()
-	effect.name = "%sEffect" % ability.id
-	effect.set_meta("ability_id", ability.id)
-	effect.set_meta("is_projectile", ability.form == AbilityData.Form.RANGED)
-	add_child(effect)
+	var damage := basic_attack_damage * ability.damage_multiplier
+	if ability.form == AbilityData.Form.RANGED:
+		var projectile := PlayerCombatEffectScript.new()
+		projectile.name = "%sProjectile" % ability.id
+		projectile.position = Vector2(_facing * 28.0, -8.0)
+		projectile.configure(
+			PlayerCombatEffectScript.Kind.PROJECTILE,
+			damage,
+			0.8,
+			Vector2(_facing * 620.0, 0.0),
+			false,
+			self
+		)
+		add_child(projectile)
+	else:
+		_spawn_melee_hitbox("%sHitbox" % ability.id, damage, true)
+
+
+func _spawn_melee_hitbox(effect_name: String, damage: float, restores_energy: bool) -> void:
+	var hitbox := PlayerCombatEffectScript.new()
+	hitbox.name = effect_name
+	hitbox.position = Vector2(_facing * 34.0, -4.0)
+	hitbox.configure(
+		PlayerCombatEffectScript.Kind.MELEE_HITBOX,
+		damage,
+		0.16,
+		Vector2.ZERO,
+		restores_energy,
+		self
+	)
+	add_child(hitbox)
 
 
 func _on_form_changed(form: AbilityData.Form) -> void:
