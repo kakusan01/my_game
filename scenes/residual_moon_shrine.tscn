@@ -1,0 +1,170 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://systems/level_director.gd" id="1_director"]
+[ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://actors/enemies/wandering_soul.tscn" id="3_soul"]
+[ext_resource type="PackedScene" path="res://actors/enemies/paper_puppet.tscn" id="4_puppet"]
+[ext_resource type="PackedScene" path="res://actors/enemies/lamp_wisp.tscn" id="5_wisp"]
+[ext_resource type="PackedScene" path="res://actors/enemies/rift_contract_attendant.tscn" id="6_elite"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss_red_yan.tscn" id="7_boss"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoint_shrine.tscn" id="8_altar"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="9_hud"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(3120, 80)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.055, 0.04, 0.12, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.36, 0.9, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="ResidualMoonShrine" type="Node2D"]
+
+[node name="Backdrop" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-100, -100, 3200, -100, 3200, 560, -100, 560)
+color = Color(0.045, 0.03, 0.12, 1)
+
+[node name="MoonRoad" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-100, 470, 3200, 470, 3200, 530, -100, 530)
+color = Color(0.14, 0.1, 0.28, 1)
+
+[node name="RegionOneGlow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, 0, 980, 0, 980, 470, 0, 470)
+color = Color(0.11, 0.08, 0.27, 1)
+
+[node name="RegionTwoGlow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(980, 0, 1980, 0, 1980, 470, 980, 470)
+color = Color(0.15, 0.09, 0.31, 1)
+
+[node name="RegionThreeGlow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(1980, 0, 3100, 0, 3100, 470, 1980, 470)
+color = Color(0.22, 0.06, 0.19, 1)
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(1500, 530)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="Director" type="Node" parent="."]
+script = ExtResource("1_director")
+default_respawn_position = Vector2(96, 424)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(96, 424)
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+position_smoothing_enabled = true
+position_smoothing_speed = 5.0
+
+[node name="WanderingSoul01" parent="." groups=["level_enemy"] instance=ExtResource("3_soul")]
+enemy_id = &"soul_01"
+position = Vector2(460, 424)
+
+[node name="PaperPuppet01" parent="." groups=["level_enemy"] instance=ExtResource("4_puppet")]
+enemy_id = &"puppet_01"
+position = Vector2(800, 424)
+
+[node name="LampWisp01" parent="." groups=["level_enemy"] instance=ExtResource("5_wisp")]
+enemy_id = &"wisp_01"
+position = Vector2(1240, 390)
+
+[node name="RiftContractAttendant" parent="." groups=["level_enemy"] instance=ExtResource("6_elite")]
+enemy_id = &"corridor_elite"
+position = Vector2(1600, 424)
+
+[node name="BossRedYan" parent="." groups=["level_enemy"] instance=ExtResource("7_boss")]
+position = Vector2(2690, 410)
+
+[node name="CorridorAltar" parent="." instance=ExtResource("8_altar")]
+position = Vector2(1420, 424)
+
+[node name="Signposts" type="Node2D" parent="."]
+
+[node name="GateRoad" type="Label" parent="Signposts"]
+position = Vector2(100, 110)
+theme_override_colors/font_color = Color(0.72, 0.64, 0.95, 1)
+theme_override_font_sizes/font_size = 26
+text = "祠门夜道\nA/D 行走 · K 跳跃 · J 攻击 · Shift 换形"
+
+[node name="BrokenCorridor" type="Label" parent="Signposts"]
+position = Vector2(1080, 110)
+theme_override_colors/font_color = Color(0.62, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "断碑回廊\n月坛已点燃 · 契约侍者守卫"
+
+[node name="MoonHall" type="Label" parent="Signposts"]
+position = Vector2(2150, 110)
+theme_override_colors/font_color = Color(1, 0.44, 0.48, 1)
+theme_override_font_sizes/font_size = 26
+text = "残月正殿\n赤魇"
+
+[node name="SealOne" type="Polygon2D" parent="."]
+position = Vector2(700, 380)
+polygon = PackedVector2Array(-24, 0, 0, -24, 24, 0, 0, 24)
+color = Color(0.98, 0.36, 0.3, 1)
+
+[node name="SealTwo" type="Polygon2D" parent="."]
+position = Vector2(1750, 380)
+polygon = PackedVector2Array(-24, 0, 0, -24, 24, 0, 0, 24)
+color = Color(0.98, 0.36, 0.3, 1)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="Hud" parent="CanvasLayer" instance=ExtResource("9_hud")]
+
+[node name="FlowPanel" type="PanelContainer" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 570.0
+offset_right = 620.0
+offset_bottom = 704.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/FlowPanel"]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Actions" type="HBoxContainer" parent="CanvasLayer/FlowPanel/Margin"]
+theme_override_constants/separation = 8
+
+[node name="CleanseGate" type="Button" parent="CanvasLayer/FlowPanel/Margin/Actions"]
+text = "净化祠门封印"
+
+[node name="Altar" type="Button" parent="CanvasLayer/FlowPanel/Margin/Actions"]
+text = "激活回廊月坛"
+
+[node name="CleanseMoon" type="Button" parent="CanvasLayer/FlowPanel/Margin/Actions"]
+text = "净化残月封印"
+
+[node name="Death" type="Button" parent="CanvasLayer/FlowPanel/Margin/Actions"]
+text = "测试死亡/重生"
+
+[node name="EpiloguePanel" type="PanelContainer" parent="CanvasLayer"]
+visible = false
+offset_left = 340.0
+offset_top = 200.0
+offset_right = 940.0
+offset_bottom = 420.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Text" type="Label" parent="CanvasLayer/EpiloguePanel"]
+theme_override_colors/font_color = Color(0.86, 0.75, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "残月祠已归于寂静\n赤魇核心已收入囊中。\n若掉落赤魇灯匣，已在战利品中揭示。"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[connection signal="pressed" from="CanvasLayer/FlowPanel/Margin/Actions/CleanseGate" to="Director" method="cleanse_seal" binds=[&"gate_seal"]]
+[connection signal="pressed" from="CanvasLayer/FlowPanel/Margin/Actions/Altar" to="Director" method="set_checkpoint" binds=[&"corridor_altar", Vector2(1420, 424)]]
+[connection signal="pressed" from="CanvasLayer/FlowPanel/Margin/Actions/CleanseMoon" to="Director" method="cleanse_seal" binds=[&"moon_seal"]]
+[connection signal="pressed" from="CanvasLayer/FlowPanel/Margin/Actions/Death" to="Director" method="handle_player_death"]
+[connection signal="respawn_requested" from="Director" to="Player" method="set_global_position"]

@@ -14,7 +14,7 @@ height = 42.0
 
 [node name="Player" type="CharacterBody2D"]
 script = ExtResource("1_player")
-abilities = Array[ExtResource("1_player")]([ExtResource("2_mq"), ExtResource("3_me"), ExtResource("4_mr"), ExtResource("5_rq"), ExtResource("6_re"), ExtResource("7_rr")])
+abilities = [ExtResource("2_mq"), ExtResource("3_me"), ExtResource("4_mr"), ExtResource("5_rq"), ExtResource("6_re"), ExtResource("7_rr")]
 
 [node name="Body" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-14, -21, 14, -21, 18, 18, -18, 18)
