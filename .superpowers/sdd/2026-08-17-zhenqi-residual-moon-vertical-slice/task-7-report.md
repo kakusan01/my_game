@@ -17,3 +17,11 @@
 ## Notes
 
 - The project has no configured main scene/encounter director yet, so the requested interactive encounter check could not be performed in-editor. The boss phase and telegraph behavior are exposed through scripts and covered at the contract level.
+
+## Fix round 1 evidence
+
+- `AbilityData`, player effects, and the enemy target contract now pass `control_seconds` and `can_interrupt` end-to-end. `缚灵符` invokes `apply_control(1.5)` on valid targets, while `镇势` invokes `interrupt_action()` only on an enemy action inside its interruptible window.
+- Added concrete inherited scenes for `wandering_soul`, `paper_puppet`, `lamp_wisp`, and `rift_contract_attendant`. Lamp wisps spawn an `Area2D` projectile with a collision shape, damage callback, movement velocity, and a 1.4-second lifetime.
+- `Enemy.action_telegraphed` is now consumed by a short-lived `EnemyTelegraph` Node2D. Standard enemy colors remain blue/purple; the `contract_rift` branch renders a larger purple ring with a black inner warning.
+- Headless test suite after the fix: `0 failures`.
+- Headless editor parse after the fix: completed without parse errors.

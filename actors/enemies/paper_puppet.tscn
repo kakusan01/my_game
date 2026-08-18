@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://actors/enemies/enemy.tscn" id="1_base"]
+
+[node name="PaperPuppet" instance=ExtResource("1_base")]
+enemy_id = &"paper_puppet"
+archetype = 1
+max_health = 58.0
+health = 58.0
+attack_damage = 14.0

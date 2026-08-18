@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://actors/enemies/enemy.tscn" id="1_base"]
+
+[node name="LampWisp" instance=ExtResource("1_base")]
+enemy_id = &"lamp_wisp"
+archetype = 2
+max_health = 32.0
+health = 32.0
+attack_damage = 9.0

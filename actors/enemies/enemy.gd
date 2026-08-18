@@ -2,6 +2,8 @@ class_name Enemy
 extends CharacterBody2D
 
 const CombatResolverScript = preload("res://systems/combat_resolver.gd")
+const EnemyProjectileScript = preload("res://actors/enemies/enemy_projectile.gd")
+const EnemyTelegraphScript = preload("res://actors/enemies/enemy_telegraph.gd")
 
 signal died(enemy_id: StringName, is_boss: bool)
 signal action_telegraphed(action_name: StringName, color: Color)
@@ -24,12 +26,14 @@ var is_defeated := false
 var controlled_until := 0.0
 var shielded_until := 0.0
 var attack_ready_at := 0.0
+var interruptible_until := 0.0
 var target: Node2D
 
 
 func _ready() -> void:
 	health = clampf(health, 0.0, max_health)
 	_ensure_hurtbox()
+	action_telegraphed.connect(_show_telegraph)
 
 
 func _physics_process(_delta: float) -> void:
@@ -72,6 +76,14 @@ func apply_control(duration_seconds: float) -> void:
 	control_applied.emit(maxf(0.0, duration_seconds))
 
 
+func interrupt_action() -> void:
+	if is_defeated or _now_seconds() >= interruptible_until:
+		return
+	attack_ready_at = _now_seconds() + 0.5
+	interruptible_until = 0.0
+	ai_state = AiState.IDLE
+
+
 func set_target(next_target: Node2D) -> void:
 	target = next_target
 
@@ -97,6 +109,7 @@ func _run_melee_enemy(now: float, offset: Vector2, distance: float) -> void:
 		ai_state = AiState.TELEGRAPHING
 		var action := &"heavy_paper_strike" if archetype == Archetype.PAPER_PUPPET else &"soul_claw"
 		action_telegraphed.emit(action, Color("6c8ee8"))
+		interruptible_until = now + 0.45
 		attack_ready_at = now + (1.15 if archetype == Archetype.PAPER_PUPPET else 0.8)
 
 
@@ -112,6 +125,8 @@ func _run_lamp_wisp(now: float, offset: Vector2, distance: float) -> void:
 		if now >= attack_ready_at:
 			ai_state = AiState.TELEGRAPHING
 			action_telegraphed.emit(&"slow_lamp_projectile", Color("7da4ff"))
+			interruptible_until = now + 0.35
+			_spawn_lamp_projectile(offset)
 			attack_ready_at = now + 1.4
 
 
@@ -136,6 +151,21 @@ func _ensure_hurtbox() -> void:
 	shape.shape = circle
 	hurtbox.add_child(shape)
 	add_child(hurtbox)
+
+
+func _spawn_lamp_projectile(offset: Vector2) -> void:
+	var projectile := EnemyProjectileScript.new()
+	projectile.name = "LampWispProjectile"
+	projectile.position = offset.normalized() * 20.0
+	projectile.configure(attack_damage, offset.normalized() * 165.0, self)
+	add_child(projectile)
+
+
+func _show_telegraph(action_name: StringName, color: Color) -> void:
+	var telegraph := EnemyTelegraphScript.new()
+	telegraph.name = "Telegraph_%s" % action_name
+	telegraph.show_telegraph(action_name, color)
+	add_child(telegraph)
 
 
 func _now_seconds() -> float:

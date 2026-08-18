@@ -121,14 +121,22 @@ func _spawn_skill_effect(ability: AbilityData) -> void:
 			0.8,
 			Vector2(_facing * 620.0, 0.0),
 			false,
-			self
+			self,
+			ability.control_seconds,
+			ability.can_interrupt
 		)
 		add_child(projectile)
 	else:
-		_spawn_melee_hitbox("%sHitbox" % ability.id, damage, true)
+		_spawn_melee_hitbox("%sHitbox" % ability.id, damage, true, ability.control_seconds, ability.can_interrupt)
 
 
-func _spawn_melee_hitbox(effect_name: String, damage: float, restores_energy: bool) -> void:
+func _spawn_melee_hitbox(
+	effect_name: String,
+	damage: float,
+	restores_energy: bool,
+	control_seconds := 0.0,
+	can_interrupt := false
+) -> void:
 	var hitbox := PlayerCombatEffectScript.new()
 	hitbox.name = effect_name
 	hitbox.position = Vector2(_facing * 34.0, -4.0)
@@ -138,7 +146,9 @@ func _spawn_melee_hitbox(effect_name: String, damage: float, restores_energy: bo
 		0.16,
 		Vector2.ZERO,
 		restores_energy,
-		self
+		self,
+		control_seconds,
+		can_interrupt
 	)
 	add_child(hitbox)
 

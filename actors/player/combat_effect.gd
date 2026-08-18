@@ -8,6 +8,8 @@ var damage := 0.0
 var lifetime_seconds := 0.16
 var movement_velocity := Vector2.ZERO
 var restores_energy := false
+var control_seconds := 0.0
+var can_interrupt := false
 var source_player: Player
 var _elapsed := 0.0
 var _hit_targets: Dictionary = {}
@@ -19,7 +21,9 @@ func configure(
 	next_lifetime_seconds: float,
 	next_movement_velocity: Vector2,
 	next_restores_energy: bool,
-	next_source_player: Player
+	next_source_player: Player,
+	next_control_seconds := 0.0,
+	next_can_interrupt := false
 ) -> void:
 	kind = next_kind
 	damage = next_damage
@@ -27,6 +31,8 @@ func configure(
 	movement_velocity = next_movement_velocity
 	restores_energy = next_restores_energy
 	source_player = next_source_player
+	control_seconds = maxf(0.0, next_control_seconds)
+	can_interrupt = next_can_interrupt
 	monitoring = true
 	collision_layer = 0
 	collision_mask = 1
@@ -59,6 +65,10 @@ func _on_target_entered(target: Node) -> void:
 	_hit_targets[target] = true
 	if target.has_method("take_damage"):
 		target.call("take_damage", damage, source_player)
+	if control_seconds > 0.0 and target.has_method("apply_control"):
+		target.call("apply_control", control_seconds)
+	if can_interrupt and target.has_method("interrupt_action"):
+		target.call("interrupt_action")
 	if restores_energy and source_player != null:
 		source_player.on_melee_hit(target)
 	if kind == Kind.PROJECTILE:

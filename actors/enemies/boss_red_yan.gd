@@ -53,14 +53,17 @@ func _run_boss_actions(now: float) -> void:
 		return
 	if phase == 1:
 		action_telegraphed.emit(&"回风斩_dash", Color("5f8fe8"))
+		interruptible_until = now + 0.35
 		next_dangerous_action_at = now + 1.0
 	elif phase == 2:
 		action_telegraphed.emit(&"ghostfire_镇魂钉_缚灵符", Color("8a6ed1"))
+		interruptible_until = now + 0.45
 		next_dangerous_action_at = now + 0.85
 	else:
 		action_telegraphed.emit(&"contract_rift", Color("4b174f"))
 		var action := &"回风斩_dash" if alternate_melee_next else &"ghostfire_镇魂钉_缚灵符"
 		action_telegraphed.emit(action, Color("7a3f91"))
+		interruptible_until = now + 0.35
 		alternate_melee_next = not alternate_melee_next
 		next_dangerous_action_at = now + 0.55
 

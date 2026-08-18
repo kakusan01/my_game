@@ -8,3 +8,4 @@ id = &"镇势"
 form = 0
 cooldown_seconds = 6.0
 control_seconds = 0.6
+can_interrupt = true

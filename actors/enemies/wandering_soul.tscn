@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://actors/enemies/enemy.tscn" id="1_base"]
+
+[node name="WanderingSoul" instance=ExtResource("1_base")]
+enemy_id = &"wandering_soul"
+archetype = 0
+max_health = 36.0
+health = 36.0
