@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://systems/level_director.gd" id="1_director"]
 [ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2_player"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://ui/inventory_panel.tscn" id="10_inventory"]
 [ext_resource type="PackedScene" path="res://ui/altar_panel.tscn" id="11_altar_panel"]
 [ext_resource type="PackedScene" path="res://ui/level_up_panel.tscn" id="12_level_up"]
+[ext_resource type="PackedScene" path="res://ui/save_panel.tscn" id="13_save_panel"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(3120, 80)
@@ -157,6 +158,12 @@ offset_left = 485.0
 offset_top = 180.0
 offset_right = 795.0
 offset_bottom = 350.0
+
+[node name="SavePanel" parent="CanvasLayer" instance=ExtResource("13_save_panel")]
+offset_left = 880.0
+offset_top = 370.0
+offset_right = 1240.0
+offset_bottom = 625.0
 
 [node name="FlowPanel" type="PanelContainer" parent="CanvasLayer"]
 offset_left = 20.0

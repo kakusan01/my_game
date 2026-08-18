@@ -1,0 +1,47 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/save_panel.gd" id="1_save"]
+
+[node name="SavePanel" type="PanelContainer"]
+offset_right = 360.0
+offset_bottom = 255.0
+script = ExtResource("1_save")
+
+[node name="Margin" type="MarginContainer" parent="."]
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Margin/VBox"]
+text = "月祠存档与备份"
+
+[node name="Actions" type="HBoxContainer" parent="Margin/VBox"]
+
+[node name="Save" type="Button" parent="Margin/VBox/Actions"]
+text = "保存"
+
+[node name="Load" type="Button" parent="Margin/VBox/Actions"]
+text = "读取"
+
+[node name="Export" type="Button" parent="Margin/VBox/Actions"]
+text = "导出 JSON"
+
+[node name="Json" type="TextEdit" parent="Margin/VBox"]
+custom_minimum_size = Vector2(0, 120)
+placeholder_text = "导出的 JSON 显示在这里；也可粘贴备份后导入。"
+wrap_mode = 1
+
+[node name="Import" type="Button" parent="Margin/VBox"]
+text = "导入粘贴的 JSON"
+
+[node name="Status" type="Label" parent="Margin/VBox"]
+autowrap_mode = 2
+
+[connection signal="pressed" from="Margin/VBox/Actions/Save" to="." method="save_current_game"]
+[connection signal="pressed" from="Margin/VBox/Actions/Load" to="." method="load_saved_game"]
+[connection signal="pressed" from="Margin/VBox/Actions/Export" to="." method="export_current_game"]
+[connection signal="pressed" from="Margin/VBox/Import" to="." method="import_pasted_game"]

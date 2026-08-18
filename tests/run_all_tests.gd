@@ -1,6 +1,7 @@
 extends SceneTree
 
 const TestFrameworkScript = preload("res://tests/test_framework.gd")
+const TestSaveServiceScript = preload("res://tests/test_save_service.gd")
 
 const TEST_SCRIPTS: Array[String] = [
     "res://tests/test_project_boot.gd",
@@ -12,7 +13,8 @@ const TEST_SCRIPTS: Array[String] = [
     "res://tests/test_progression_and_equipment.gd",
 	"res://tests/test_inventory_ui_binding.gd",
     "res://tests/test_loot_service.gd",
-    "res://tests/test_level_director.gd",
+	"res://tests/test_level_director.gd",
+	"res://tests/test_save_service.gd",
 ]
 
 
