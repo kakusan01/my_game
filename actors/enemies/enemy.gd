@@ -150,6 +150,7 @@ func _run_melee_enemy(now: float, offset: Vector2, distance: float) -> void:
 		var action := &"heavy_paper_strike" if archetype == Archetype.PAPER_PUPPET else &"soul_claw"
 		action_telegraphed.emit(action, Color("6c8ee8"))
 		interruptible_until = now + 0.45
+		_spawn_contact_attack(offset)
 		attack_ready_at = now + (1.15 if archetype == Archetype.PAPER_PUPPET else 0.8)
 
 
@@ -200,6 +201,20 @@ func _spawn_lamp_projectile(offset: Vector2) -> void:
 	projectile.position = offset.normalized() * 20.0
 	projectile.configure(attack_damage, offset.normalized() * 165.0, self)
 	add_child(projectile)
+
+
+func _spawn_contact_attack(offset: Vector2) -> void:
+	var attack := EnemyProjectileScript.new()
+	attack.name = "EnemyMeleeAttack"
+	attack.position = offset.normalized() * 28.0
+	attack.configure(attack_damage, Vector2.ZERO, self, 28.0, 0.22)
+	add_child(attack)
+
+
+func resolve_attack(player_target: Node) -> float:
+	if player_target == null or not player_target.has_method("take_damage"):
+		return 0.0
+	return float(player_target.call("take_damage", attack_damage, self))
 
 
 func _show_telegraph(action_name: StringName, color: Color) -> void:

@@ -92,6 +92,7 @@ def exercise_gameplay_inputs(page: Page, canvas, hashes: list[str]) -> list[str]
         ("q", 80, "10-ranged-q-input"),
         ("e", 80, "11-ranged-e-input"),
         ("r", 80, "12-ranged-r-input"),
+        ("i", 120, "13-open-run-menu-i"),
     ]:
         page.keyboard.press(key)
         page.wait_for_timeout(wait_ms)
@@ -149,14 +150,14 @@ with sync_playwright() as playwright:
     wait_for_game(page)
     canvas = page.locator("#canvas")
 
-    # Mutate the fresh session through the release UI, persist it, and inspect IDBFS.
-    canvas.click(position={"x": 70, "y": 55})  # Cleanse gate seal.
-    canvas.click(position={"x": 160, "y": 55})  # Activate corridor altar.
-    capture_frame(page, "13-seal-and-altar-ui", frame_hashes)
+    # Open the normal run menu, persist the fresh session, and inspect IDBFS.
+    page.keyboard.press("i")
+    page.wait_for_timeout(200)
+    capture_frame(page, "14-run-inventory-and-save-menu", frame_hashes)
     canvas.click(position={"x": 905, "y": 415})  # Save.
     page.wait_for_timeout(1000)
     persisted = read_persisted_save(page)
-    if persisted.get("version") != 1 or persisted.get("seals") != ["gate_seal"]:
+    if persisted.get("version") != 1 or persisted.get("level") != 1:
         raise AssertionError(f"Unexpected persisted save: {persisted}")
 
     # Export, mutate the session, then import the exported snapshot back through the UI.
@@ -167,7 +168,6 @@ with sync_playwright() as playwright:
     if exported != persisted:
         raise AssertionError("Exported JSON does not match the persisted save.")
 
-    canvas.click(position={"x": 250, "y": 55})  # Cleanse moon seal after export.
     page.evaluate("text => navigator.clipboard.writeText(text)", exported_text)
     canvas.click(position={"x": 1050, "y": 500})  # JSON editor.
     page.keyboard.press("Control+A")
@@ -184,6 +184,8 @@ with sync_playwright() as playwright:
     # A page reload must restore the previously saved snapshot from IndexedDB.
     page.reload()
     wait_for_game(page)
+    page.keyboard.press("i")
+    page.wait_for_timeout(200)
     page.locator("#canvas").click(position={"x": 1010, "y": 415})
     page.wait_for_timeout(250)
     reloaded = json.loads(page.evaluate("navigator.clipboard.readText()"))
@@ -205,7 +207,7 @@ with sync_playwright() as playwright:
         "offered_seals": [],
         "owned_item_ids": ["residual_blade"],
         "pending_seal_offers": [],
-        "seals": ["gate_seal"],
+        "seals": [],
         "version": 1,
     }
     equipment_text = json.dumps(equipment_seed, separators=(",", ":"))
@@ -214,10 +216,10 @@ with sync_playwright() as playwright:
     page.keyboard.type(equipment_text, delay=1)
     page.locator("#canvas").click(position={"x": 1060, "y": 590})
     page.wait_for_timeout(300)
-    capture_frame(page, "14-inventory-equip-available", frame_hashes)
+    capture_frame(page, "15-inventory-equip-available", frame_hashes)
     page.locator("#canvas").click(position={"x": 960, "y": 292})
     page.wait_for_timeout(300)
-    capture_frame(page, "15-inventory-equipped", frame_hashes)
+    capture_frame(page, "16-inventory-equipped", frame_hashes)
     page.locator("#canvas").click(position={"x": 1010, "y": 415})
     page.wait_for_timeout(250)
     equipped = json.loads(page.evaluate("navigator.clipboard.readText()"))
@@ -237,7 +239,7 @@ with sync_playwright() as playwright:
     print("non_2xx_http_responses=0")
     print(f"gameplay_inputs={','.join(gameplay_actions)}")
     print(f"distinct_gameplay_frames={len(set(frame_hashes))}")
-    print("seal_altar_ui=PASS")
+    print("run_inventory_save_ui=PASS")
     print("inventory_equip_ui=PASS")
     print("local_persistence_reload=PASS")
     print("save_export_import=PASS")

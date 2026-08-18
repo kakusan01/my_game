@@ -42,14 +42,34 @@ func roll_common(rng: RandomSource) -> Array[ItemData]:
 func roll_boss(boss_id: StringName, chapter: int, rng: RandomSource) -> Dictionary:
     var materials: Dictionary[StringName, int] = {}
     if BOSS_MATERIALS.has(boss_id):
-        materials[BOSS_MATERIALS[boss_id]] = 1
+        materials[BOSS_MATERIALS[boss_id]] = 2 if boss_id == &"red_yan" and chapter == 1 else 1
 
     var items: Array[ItemData] = []
+    if boss_id == &"red_yan" and chapter == 1:
+        # The first clear must demonstrate the build loop, independent of random rolls.
+        items.append_array(_guaranteed_first_clear_items())
     if rng.next_float() < BOSS_EQUIPMENT_CHANCE:
         var pool := _boss_pool(chapter, rng)
         if not pool.is_empty():
             items.append(pool[_pick_index(pool.size(), rng)])
     return {&"materials": materials, &"items": items}
+
+
+func _guaranteed_first_clear_items() -> Array[ItemData]:
+    var guaranteed: Array[ItemData] = []
+    var used_slots: Dictionary = {}
+    var lamp_box: ItemData
+    for item in _catalog:
+        if item == null or item.rarity != ItemDataScript.Rarity.PURPLE or item.set_id != &"residual_moon":
+            continue
+        if item.slot == ItemDataScript.Slot.RANGED_ARTIFACT:
+            lamp_box = item
+        elif item.slot != ItemDataScript.Slot.MELEE_WEAPON and not used_slots.has(item.slot) and guaranteed.size() < 2:
+            guaranteed.append(item)
+            used_slots[item.slot] = true
+    if lamp_box != null:
+        guaranteed.append(lamp_box)
+    return guaranteed
 
 
 func _common_pool() -> Array[ItemData]:

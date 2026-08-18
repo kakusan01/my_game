@@ -27,7 +27,7 @@ func refresh(save: GameSave) -> void:
 	_save = save
 	var owned: int = 0 if save == null else save.materials.get(&"red_yan_core", 0)
 	var required: int = 0 if recipe == null else recipe.required_materials.get(&"red_yan_core", 0)
-	requirement_text = "赤魇灯匣 %d / %d" % [owned, required]
+	requirement_text = "赤魇核心 %d / %d" % [owned, required]
 	can_craft = save != null and _equipment_service.can_craft(recipe, save.materials)
 	_update_view()
 

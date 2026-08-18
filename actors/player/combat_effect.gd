@@ -122,6 +122,8 @@ func _on_target_entered(target: Node) -> void:
 		combat_target.call("interrupt_action")
 	if restores_energy and source_player != null:
 		source_player.on_melee_hit(combat_target)
+	if kind == Kind.PROJECTILE and source_player != null:
+		source_player.on_ranged_effective_hit()
 	if kind == Kind.PROJECTILE:
 		queue_free()
 

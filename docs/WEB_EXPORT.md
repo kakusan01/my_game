@@ -51,8 +51,10 @@ Then open [http://127.0.0.1:8765/index.html](http://127.0.0.1:8765/index.html). 
 | Space | Dodge |
 | Shift | Switch melee / ranged form |
 | Q / E / R | Use the active form's three skills |
+| F | Use a nearby seal, checkpoint, or craft altar |
+| I | Open/close the run inventory and save menu |
 
-The on-screen flow buttons expose seal cleansing, altar activation, and a death/respawn check. The save panel supports Save, Load, Export JSON, and Import pasted JSON.
+Seal cleansing, checkpoint activation, and crafting are located in the world; the old global debug controls are not present. Press I for equipment and save operations. Using the in-world craft altar also opens crafting, inventory, and save panels.
 
 Web saves use Godot's `user://zhenqi_save.json`, persisted by the browser in IndexedDB. Clearing site data or changing the origin removes access to that browser-local save; export JSON before doing either.
 
@@ -71,7 +73,7 @@ $env:ZHENQI_WEB_URL = "http://127.0.0.1:8765/index.html"
 python tests/test_web_release.py
 ```
 
-To use a Playwright-managed Chromium instead, install it with `python -m playwright install chromium` and set `ZHENQI_BROWSER_CHANNEL` to an empty value. The test checks launch, requires 2xx responses for every document/subresource with browser cache disabled, rejects console/page/network errors, dispatches the gameplay controls, exercises seal/altar/equip UI, verifies IndexedDB persistence across reload, and round-trips save export/import.
+To use a Playwright-managed Chromium instead, install it with `python -m playwright install chromium` and set `ZHENQI_BROWSER_CHANNEL` to an empty value. The test checks launch, requires 2xx responses for every document/subresource with browser cache disabled, rejects console/page/network errors, dispatches the gameplay controls, opens the normal run menu, exercises equip UI, verifies IndexedDB persistence across reload, and round-trips save export/import.
 
 Optionally capture every gameplay/UI checkpoint:
 

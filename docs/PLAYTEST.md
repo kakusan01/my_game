@@ -1,76 +1,48 @@
 # Release Playtest Record
 
-## Automated regression
+## Final release-fix verification — 2026-08-18
 
-Run from the repository root:
+Engine: Godot 4.7.1-stable (`a13da4feb`). Browser: Microsoft Edge / Chromium `151.0.4129.86`, driven headlessly through Playwright at 1280×720.
 
-```text
-godot --headless --path . --script res://tests/run_all_tests.gd
-Expected: exit code 0 and “0 failures”.
-```
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Full Godot regression suite | PASS | `--headless --path . --script res://tests/run_all_tests.gd` exited 0 and printed `0 failures`. Expected malformed-save warnings and pre-existing shutdown leak diagnostics remain. |
+| Editor/import parse | PASS | `--headless --editor --path . --quit` exited 0 with no script or scene parse failure. |
+| Main scene boot | PASS | `--headless --scene res://scenes/residual_moon_shrine.tscn --quit-after 3` exited 0. |
+| Export-script safety | PASS | `pwsh -File tests/test_export_web.ps1`. |
+| Web release export | PASS | `scripts/export_web.ps1` produced the ignored `build/web/index.html` release. |
+| Chromium launch/HTTP/console | PASS | Every document/subresource was 2xx, with 0 console errors, 0 page errors, and 0 request failures. |
+| Browser keyboard interaction | PASS | Playwright dispatched D/A/K/J/Space/Q/E/R/Shift/Q/E/R/I and captured 17 distinct frames. Visual inspection confirmed movement/attack changes, enemy damage reflected as `生命 93 / 100`, form HUD changes, and the run menu. |
+| Inventory/equipment UI | PASS | I opened the normal run inventory/save menu; an imported owned blade was equipped and verified through exported save JSON. |
+| Browser persistence/backup | PASS | Save persisted to IndexedDB, survived reload, and export/import round-tripped exactly. |
 
-Actual result on 2026-08-18 with Godot 4.7.1-stable: **PASS**. The command exited 0 and printed `0 failures`. The test process also printed pre-existing Godot shutdown warnings about leaked RIDs, objects, and resources; these did not change the exit status or failure count.
+The focused `test_final_release_fix.gd` regression covers normal-enemy and all-phase Boss damage, level/equipment combat stats, exact melee-form reduction, dash, guard/counter, death reset, runtime white loot, guaranteed first-clear crafting/set provision, health HUD support, world interaction nodes, encounter counts, wave gates, Boss seal gate, and early-level XP availability.
 
-The exporter safety regression also passed:
+## Playable level structure
 
-```powershell
-pwsh -File tests/test_export_web.ps1
-```
+The release scene now contains 15 combatants: three gated common-enemy waves, a rift-contract elite, and Red Yan. The route spans 7,400 world units and is gated by wave clears, two in-world seal pedestals, a checkpoint, a craft altar, and a two-seal Boss gate. Fourteen pre-Boss/elite kills at 50 XP, two 75-XP seal events, and the 150-XP Boss expose the level 3/6/9 seal milestones within a first clear.
 
-It verified that the script removes stale `build/web` content, preserves a neighboring `build/keep` sentinel, and invokes the `Web` release preset at `build/web/index.html`.
+World interactions use F. I opens inventory and save operations during a normal run. The craft altar opens crafting, inventory, and save panels in-world. Global seal/checkpoint/death debug buttons were removed.
 
-## Web release smoke test
-
-Date: 2026-08-18
-
-- Export engine: Godot 4.7.1-stable (`a13da4feb`)
-- Browser: Microsoft Edge / Chromium 151.0.4129.86, headless through Playwright 1.62.0
-- URL: `http://127.0.0.1:8772/index.html`, served by `python -m http.server`
-- Launch and asset requests: **PASS** (canvas initialized; cache was disabled and every document/subresource response was 2xx; no failed requests)
-- Browser console errors and uncaught page errors: **PASS** (0)
-- CJK rendering: **PASS**. The project uses the bundled OFL-licensed `NotoSansCJKsc-Regular.subset.otf`. Screenshots show readable Chinese in the flow buttons, HUD, inventory, and save panel with no missing-glyph boxes. `test_project_boot.gd` also verifies the configured font and representative glyphs.
-- Interactive inputs: **PASS for automated dispatch/rendering evidence**. Playwright sent `D, A, K, J, Space, Q, E, R, Shift, Q, E, R` to the focused game canvas and captured 16 distinct frames. The images show movement/camera change, jump, basic attack effect, dodge pose, melee skill frames, and the ranged Q/E/R bar after Shift. Ranged Q/E/R were dispatched with an empty-energy fresh character; this run does not claim that all three resource-gated casts succeeded.
-- UI actions: **PASS**. Playwright clicked the gate seal and corridor altar controls, imported an owned `residual_blade`, clicked its visible inventory Equip button, and verified `equipped.melee_weapon` through the exported save JSON.
-- Local persistence: **PASS**. The test cleansed `gate_seal`, saved through the in-game Save button, confirmed the versioned JSON in IndexedDB `/userfs`, reloaded the page, and confirmed the saved state was restored.
-- Save export/import: **PASS**. The test exported the saved snapshot, changed the live session, pasted/imported the exported JSON, and confirmed a second export exactly matched the original snapshot.
-
-Repeat the browser check after exporting and starting the server documented in `docs/WEB_EXPORT.md`:
+## Automated commands
 
 ```powershell
-$env:ZHENQI_WEB_URL = "http://127.0.0.1:8765/index.html"
+& 'C:\Users\16054\AppData\Local\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.1-stable_win64_console.exe' --headless --path . --script res://tests/run_all_tests.gd
+```
+
+Expected: exit code 0 and `0 failures`.
+
+```powershell
+pwsh -File scripts/export_web.ps1 -GodotPath 'C:\path\to\Godot_v4.7.1-stable_win64_console.exe'
+python -m http.server 8765 --bind 127.0.0.1 --directory build/web
+$env:ZHENQI_WEB_URL = 'http://127.0.0.1:8765/index.html'
 python tests/test_web_release.py
 ```
 
-Expected output includes `launch=PASS`, `console_errors=0`, `non_2xx_http_responses=0`, `inventory_equip_ui=PASS`, `local_persistence_reload=PASS`, and `save_export_import=PASS`.
+Expected output includes `launch=PASS`, `console_errors=0`, `non_2xx_http_responses=0`, `run_inventory_save_ui=PASS`, `inventory_equip_ui=PASS`, `local_persistence_reload=PASS`, and `save_export_import=PASS`.
 
-For screenshot evidence, set `ZHENQI_EVIDENCE_DIR` before the command. The 2026-08-18 review run wrote `00-initial-cjk-ui.png` through `15-inventory-equipped.png` under the ignored `.superpowers/.../task-12-evidence/fix-round-1` directory.
+## Honest remaining concerns
 
-## Gameplay acceptance matrix
-
-The 2026-08-18 run was automated and headless. It was not a human gameplay pass. `Automated PASS` identifies either Godot regression coverage or the explicit Playwright interaction evidence described below.
-
-| Release check | Result | Evidence / remaining work |
-| --- | --- | --- |
-| Movement, jump, dodge | **Web automated PASS; human not run** | Playwright dispatched D/A/K/Space and captured distinct movement, airborne jump, and dodge frames. Feel and collision still need human browser play. |
-| Basic attack and both Q/E/R bars | **Web automated partial PASS; human not run** | J and melee Q/E/R produced distinct frames; Shift visibly changed the HUD to ranged Q/E/R. Ranged Q/E/R inputs were dispatched at zero energy, so successful ranged casts still require an energy-backed playthrough. |
-| Cooldowns survive form changes | **Automated PASS; manual not run** | `test_player_combat_state.gd` proves a melee cooldown remains active after switching away and back. |
-| Energy gain from melee | **Automated PASS; manual not run** | State and hitbox tests prove confirmed melee hits restore energy and respect the cap. |
-| Energy exhaustion/recovery | **Automated PASS; manual not run** | Insufficient energy rejects ranged casts; confirmed melee recovery is covered. Browser pacing still needs manual confirmation. |
-| 15% common-drop boundary with debug seed | **Automated PASS; manual not run** | `test_loot_service.gd` proves `0.14` drops and `0.15` does not. |
-| Boss material crafting | **Automated PASS; manual not run** | `test_progression_and_equipment.gd` verifies material requirements, deduction, and the crafted blade. |
-| Set effects | **Automated PASS; manual not run** | Two-, three-, and five-piece thresholds plus rarity restrictions pass. |
-| Death checkpoint | **Automated PASS; manual not run** | `test_level_director.gd` verifies the latest altar position and progression preservation. |
-| Boss completion | **Automated PASS; manual not run** | Red Yan completion, material grant, and rolled equipment ownership pass. |
-| Seal, altar, inventory equip UI | **Web automated PASS** | Playwright activated the gate seal and altar, imported an owned melee item, clicked Equip, and verified the exported equipped slot. |
-| Reload save | **Web automated PASS** | Verified through the exported build and IndexedDB across a page reload. |
-| Export/import save | **Web automated PASS** | Verified through the exported build, clipboard, JSON editor, and Import button. |
-
-## Resolved and remaining release issues
-
-- **Resolved:** the original Web build rendered Chinese as missing-glyph boxes. An OFL-licensed 126,452-byte Noto Sans CJK SC subset is now bundled and configured as Godot's global UI font; regenerated Web screenshots show readable Chinese.
-- **Resolved:** browser verification previously treated only `requestfailed` events as asset failures. It now disables cache and fails on every non-2xx document or subresource response as well as network failures.
-- Chromium logged two AudioContext warnings during startup because autoplay requires a user gesture. There were no console errors; audio playback after interaction still needs human confirmation.
-- A complete start-to-Boss manual Chromium playthrough was not performed. Movement feel, skill feedback, encounter pacing, audio, the end-to-end crafting flow, and the epilogue remain awaiting human playtest.
-- Godot's headless regression exits successfully but prints shutdown leak warnings. These should be investigated separately if clean shutdown output is a release requirement.
-
-Release status: Web export, CJK UI rendering, core keyboard dispatch, seal/altar/equip UI, persistence, save transfer, and HTTP integrity are automated and verified. Full gameplay sign-off remains blocked by the unperformed human start-to-Boss pass and successful energy-backed ranged-skill/audio checks.
+- The three-wave/elite/Boss structure is designed to satisfy the requested 15–20 minute first-clear envelope, but this exact duration was not stopwatch-validated by a human full clear in this automated session.
+- Energy-backed ranged casts, Boss completion, first-clear crafting, and set activation are regression-covered, but the Chromium pass did not complete the whole level by hand.
+- Godot's standalone test runner still logs RID/ObjectDB/resource shutdown leaks despite returning `0 failures` and exit 0.

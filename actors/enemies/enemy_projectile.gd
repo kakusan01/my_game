@@ -7,12 +7,15 @@ var movement_velocity := Vector2.ZERO
 var source_enemy: Enemy
 var _elapsed := 0.0
 var _hit_targets: Dictionary = {}
+var hit_radius := 9.0
 
 
-func configure(next_damage: float, next_velocity: Vector2, next_source_enemy: Enemy) -> void:
+func configure(next_damage: float, next_velocity: Vector2, next_source_enemy: Enemy, next_radius := 9.0, next_lifetime := 1.4) -> void:
 	damage = maxf(0.0, next_damage)
 	movement_velocity = next_velocity
 	source_enemy = next_source_enemy
+	hit_radius = maxf(4.0, next_radius)
+	lifetime_seconds = maxf(0.08, next_lifetime)
 	monitoring = true
 	collision_layer = 0
 	collision_mask = 1
@@ -21,7 +24,7 @@ func configure(next_damage: float, next_velocity: Vector2, next_source_enemy: En
 	var collision := CollisionShape2D.new()
 	collision.name = "CollisionShape2D"
 	var circle := CircleShape2D.new()
-	circle.radius = 9.0
+	circle.radius = hit_radius
 	collision.shape = circle
 	add_child(collision)
 
@@ -34,9 +37,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_target_entered(target: Node) -> void:
-	if target == source_enemy or _hit_targets.has(target):
+	var combat_target := _resolve_combat_target(target)
+	if combat_target == null or combat_target == source_enemy or _hit_targets.has(combat_target):
 		return
-	_hit_targets[target] = true
-	if target.has_method("take_damage"):
-		target.call("take_damage", damage, source_enemy)
+	_hit_targets[combat_target] = true
+	combat_target.call("take_damage", damage, source_enemy)
 	queue_free()
+
+
+func _resolve_combat_target(collision_node: Node) -> Node:
+	var candidate := collision_node
+	while candidate != null:
+		if candidate.has_method("take_damage"):
+			return candidate
+		candidate = candidate.get_parent()
+	return null

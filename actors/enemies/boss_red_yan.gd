@@ -60,19 +60,43 @@ func _run_boss_actions(now: float) -> void:
 		return
 	if phase == 1:
 		action_telegraphed.emit(&"回风斩_dash", Color("5f8fe8"))
+		velocity.x = signf(target.global_position.x - global_position.x) * move_speed * 4.0
+		_spawn_contact_attack(target.global_position - global_position)
 		interruptible_until = now + 0.35
 		next_dangerous_action_at = now + 1.0
 	elif phase == 2:
 		action_telegraphed.emit(&"ghostfire_镇魂钉_缚灵符", Color("8a6ed1"))
+		_spawn_phase_projectile(0.9)
 		interruptible_until = now + 0.45
 		next_dangerous_action_at = now + 0.85
 	else:
 		action_telegraphed.emit(&"contract_rift", Color("4b174f"))
 		var action := &"回风斩_dash" if alternate_melee_next else &"ghostfire_镇魂钉_缚灵符"
 		action_telegraphed.emit(action, Color("7a3f91"))
+		if alternate_melee_next:
+			velocity.x = signf(target.global_position.x - global_position.x) * move_speed * 4.5
+			_spawn_contact_attack(target.global_position - global_position)
+		else:
+			_spawn_phase_projectile(1.25)
 		interruptible_until = now + 0.35
 		alternate_melee_next = not alternate_melee_next
 		next_dangerous_action_at = now + 0.55
+
+
+func _spawn_phase_projectile(damage_multiplier: float) -> void:
+	var offset := target.global_position - global_position
+	var projectile := EnemyProjectileScript.new()
+	projectile.name = "RedYanPhaseProjectile"
+	projectile.position = offset.normalized() * 30.0
+	projectile.configure(attack_damage * damage_multiplier, offset.normalized() * 230.0, self, 13.0, 1.8)
+	add_child(projectile)
+
+
+func resolve_phase_attack(player_target: Node) -> float:
+	if player_target == null or not player_target.has_method("take_damage"):
+		return 0.0
+	var multiplier: float = [1.0, 0.9, 1.25][clampi(phase - 1, 0, 2)]
+	return float(player_target.call("take_damage", attack_damage * multiplier, self))
 
 
 func _phase_for_health() -> int:

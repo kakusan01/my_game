@@ -13,6 +13,8 @@ var energy_bar_visible := false
 var energy_segments := PackedByteArray()
 var equipment_stats: Dictionary[StringName, float] = {}
 var applied_stats_text := ""
+var health_text := "生命 100 / 100"
+var _player: Player
 
 var _abilities: Array[AbilityData] = [
 	preload("res://data/abilities/melee_q.tres"),
@@ -25,6 +27,7 @@ var _abilities: Array[AbilityData] = [
 var _combat_state: PlayerCombatState
 
 @onready var _form_label: Label = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/FormLabel")
+@onready var _health_label: Label = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Health")
 @onready var _energy_bar: HBoxContainer = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/EnergyBar")
 @onready var _equipment_label: Label = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/EquipmentStats")
 @onready var _ability_labels: Array[Label] = [
@@ -51,6 +54,30 @@ func _ready() -> void:
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state != null:
 		bind_game_state(game_state)
+	call_deferred("_bind_scene_player")
+
+
+func _bind_scene_player() -> void:
+	if get_tree() != null and get_tree().current_scene != null:
+		var player := get_tree().current_scene.find_child("Player", true, false) as Player
+		if player != null:
+			bind_player(player)
+
+
+func bind_player(player: Player) -> void:
+	if _player != null and _player.health_changed.is_connected(_on_health_changed):
+		_player.health_changed.disconnect(_on_health_changed)
+	_player = player
+	if not player.health_changed.is_connected(_on_health_changed):
+		player.health_changed.connect(_on_health_changed)
+	bind_combat_state(player.combat_state)
+	_on_health_changed(player.health, player.max_health)
+
+
+func _on_health_changed(current: float, maximum: float) -> void:
+	health_text = "生命 %d / %d" % [ceili(current), ceili(maximum)]
+	if _health_label != null:
+		_health_label.text = health_text
 
 
 func bind_combat_state(state: PlayerCombatState) -> void:
@@ -73,8 +100,17 @@ func bind_game_state(state: Node) -> void:
 func _on_equipment_stats_changed(stats: Dictionary) -> void:
 	equipment_stats = stats.duplicate()
 	var lines: Array[String] = []
+	var supported := {
+		&"attack": "attack", &"melee_attack": "近战", &"ranged_attack": "远程",
+		&"defense": "防御", &"damage_reduction": "减伤", &"melee_damage_reduction": "近战减伤",
+		&"move_speed": "移速", &"energy_capacity": "符能上限", &"energy_recovery": "回能",
+		&"critical_chance": "暴击", &"critical_multiplier": "暴伤", &"control_duration": "控制",
+		&"potion_heal_speed": "恢复增幅", &"extra_energy_proc_chance": "残月回能",
+		&"ranged_hit_damage_reduction": "远程护符",
+	}
 	for stat_id in equipment_stats:
-		lines.append("%s +%s" % [stat_id, equipment_stats[stat_id]])
+		if supported.has(stat_id):
+			lines.append("%s +%s" % [supported[stat_id], equipment_stats[stat_id]])
 	applied_stats_text = "装备加成：" + ("、".join(lines) if not lines.is_empty() else "无")
 	if _equipment_label != null:
 		_equipment_label.text = applied_stats_text
@@ -142,9 +178,14 @@ func _update_view() -> void:
 		_form_label.text = "远程形态" if current_form == AbilityData.Form.RANGED else "近战形态"
 	if _energy_bar != null:
 		_energy_bar.visible = energy_bar_visible
+		while _energy_bar.get_child_count() < energy_segments.size():
+			var extra := ColorRect.new()
+			extra.custom_minimum_size = Vector2(22, 8)
+			_energy_bar.add_child(extra)
 		for index in _energy_bar.get_child_count():
 			var segment := _energy_bar.get_child(index) as ColorRect
 			if segment != null:
+				segment.visible = index < energy_segments.size()
 				segment.color = Color("64d9ff") if index < energy_segments.size() and energy_segments[index] else Color("263247")
 	for index in mini(_ability_labels.size(), visible_abilities.size()):
 		var label := _ability_labels[index]

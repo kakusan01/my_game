@@ -12,8 +12,9 @@ signal loot_revealed(item_id: StringName)
 signal seal_offers_available(offers: Array[StringName])
 
 @export var default_respawn_position := Vector2(96, 424)
-@export var common_experience := 25
+@export var common_experience := 50
 @export var boss_experience := 150
+@export var seal_event_experience := 75
 
 var save: GameSave
 var _experience_service = ExperienceServiceScript.new()
@@ -33,6 +34,9 @@ var _checkpoint_id: StringName = &"shrine_entrance"
 var _checkpoint_position := Vector2.ZERO
 var _chapter_complete := false
 var _active_seal_offers: Array[StringName] = []
+var _encounter_enemies: Dictionary[StringName, Array] = {}
+var _encounter_gates: Dictionary[StringName, Array] = {}
+var _boss_progression_gates: Array[Node] = []
 
 
 func _ready() -> void:
@@ -44,15 +48,40 @@ func _ready() -> void:
 			game_state.set_save(GameSave.new())
 		bind_save(game_state.save)
 	if _loot_service == null:
-		configure_loot(LootService.new(_load_item_catalog()), RandomSourceScript.new())
+		configure_loot(LootService.new(load_runtime_item_catalog()), RandomSourceScript.new())
+	var player := get_node_or_null("../Player") as Player
+	if player != null:
+		if not player.defeated.is_connected(handle_player_death):
+			player.defeated.connect(handle_player_death)
+		if not respawn_requested.is_connected(player.respawn_at):
+			respawn_requested.connect(player.respawn_at)
+		if save != null:
+			player.apply_progression(save)
 	for node in get_tree().get_nodes_in_group(&"level_enemy"):
 		if node is Enemy:
 			register_enemy(node.enemy_id, node)
-			var player := get_node_or_null("../Player") as Node2D
-			if player != null:
-				node.set_target(player)
+			var encounter_id: StringName = node.get_meta(&"encounter_id", &"")
+			if encounter_id != &"":
+				if not _encounter_enemies.has(encounter_id):
+					_encounter_enemies[encounter_id] = []
+				_encounter_enemies[encounter_id].append(node.enemy_id)
+			var enemy_target := get_node_or_null("../Player") as Node2D
+			if enemy_target != null:
+				node.set_target(enemy_target)
 	for node in get_tree().get_nodes_in_group(&"level_seal"):
 		register_seal(StringName(node.get_meta(&"seal_id", &"")), node)
+	for gate in get_tree().get_nodes_in_group(&"encounter_gate"):
+		register_encounter_gate(StringName(gate.get_meta(&"encounter_id", &"")), gate)
+	for gate in get_tree().get_nodes_in_group(&"boss_progression_gate"):
+		_boss_progression_gates.append(gate)
+		_set_gate_open(gate, false)
+	_refresh_boss_progression_gate()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("inventory"):
+		show_run_ui(&"inventory")
+		get_viewport().set_input_as_handled()
 
 
 func bind_save(next_save: GameSave) -> void:
@@ -63,6 +92,7 @@ func bind_save(next_save: GameSave) -> void:
 	for seal_id in save.seals:
 		_cleansed_seals[seal_id] = true
 	_sync_registered_seals()
+	_refresh_boss_progression_gate()
 	_present_next_seal_offers()
 
 
@@ -79,6 +109,8 @@ func cleanse_seal(seal_id: StringName) -> void:
 		save.seals.append(seal_id)
 	_sync_seal_node(seal_id)
 	seal_cleansed.emit(seal_id)
+	grant_experience(seal_event_experience)
+	_refresh_boss_progression_gate()
 
 
 func is_seal_cleansed(seal_id: StringName) -> bool:
@@ -142,6 +174,7 @@ func on_enemy_died(enemy_id: StringName, is_boss: bool) -> void:
 			_grant_items(_loot_service.roll_common(_rng))
 	if is_boss and enemy_id == &"red_yan":
 		_complete_chapter()
+	_refresh_encounter_gates()
 
 
 func grant_experience(amount: int) -> void:
@@ -183,8 +216,69 @@ func handle_player_death() -> void:
 			enemy.health = enemy.max_health
 			enemy.is_defeated = false
 			enemy.ai_state = Enemy.AiState.IDLE
+			enemy.velocity = Vector2.ZERO
+			enemy.controlled_until = 0.0
+			enemy.shielded_until = 0.0
+			if enemy.get_node_or_null("Visual") != null:
+				enemy.get_node("Visual").modulate = Color.WHITE
+	_refresh_encounter_gates()
 	encounter_reset.emit()
 	respawn_requested.emit(respawn_position())
+
+
+func register_encounter_gate(encounter_id: StringName, gate: Node) -> void:
+	if encounter_id == &"" or gate == null:
+		return
+	if not _encounter_gates.has(encounter_id):
+		_encounter_gates[encounter_id] = []
+	_encounter_gates[encounter_id].append(gate)
+	_set_gate_open(gate, false)
+
+
+func _refresh_encounter_gates() -> void:
+	for encounter_id in _encounter_gates:
+		var cleared := true
+		for enemy_id in _encounter_enemies.get(encounter_id, []):
+			if not _defeated_enemy_ids.has(enemy_id):
+				cleared = false
+				break
+		for gate in _encounter_gates[encounter_id]:
+			_set_gate_open(gate, cleared)
+
+
+func _set_gate_open(gate: Node, is_open: bool) -> void:
+	if gate is CanvasItem:
+		gate.visible = not is_open
+	if gate is CollisionObject2D:
+		gate.collision_layer = 0 if is_open else 1
+		gate.collision_mask = 0 if is_open else 1
+
+
+func _refresh_boss_progression_gate() -> void:
+	var open := is_seal_cleansed(&"gate_seal") and is_seal_cleansed(&"moon_seal")
+	for gate in _boss_progression_gates:
+		_set_gate_open(gate, open)
+
+
+func show_run_ui(panel_id: StringName) -> void:
+	var canvas := get_node_or_null("../CanvasLayer")
+	if canvas == null:
+		return
+	var inventory := canvas.get_node_or_null("InventoryPanel") as Control
+	var altar := canvas.get_node_or_null("AltarPanel") as Control
+	var save_panel := canvas.get_node_or_null("SavePanel") as Control
+	if panel_id == &"inventory" and inventory != null:
+		var next_visible := not inventory.visible
+		inventory.visible = next_visible
+		if save_panel != null:
+			save_panel.visible = next_visible
+	elif panel_id == &"altar":
+		if altar != null:
+			altar.visible = true
+		if inventory != null:
+			inventory.visible = true
+		if save_panel != null:
+			save_panel.visible = true
 
 
 func chapter_is_completed() -> bool:
@@ -238,9 +332,12 @@ func _sync_seal_node(seal_id: StringName) -> void:
 		seal_node.collision_mask = 0 if is_cleansed else _seal_original_collision_masks.get(seal_id, 1)
 
 
-func _load_item_catalog() -> Array[ItemData]:
+static func load_runtime_item_catalog() -> Array[ItemData]:
 	var catalog: Array[ItemData] = []
 	for path in [
+		"res://data/items/white_warding_robes.tres",
+		"res://data/items/white_soul_bell.tres",
+		"res://data/items/white_cloud_boots.tres",
 		"res://data/items/residual_moon_robes.tres",
 		"res://data/items/residual_moon_bell.tres",
 		"res://data/items/residual_moon_boots.tres",

@@ -124,7 +124,7 @@ func run(t) -> void:
 	var received_damage := [0.0]
 	recovery_player.damage_received.connect(func(amount: float) -> void: received_damage[0] += amount)
 	recovery_player.take_damage(12.0)
-	t.assert_equal(received_damage[0], 12.0, "player hit feedback is tied to confirmed damage")
+	t.assert_equal(received_damage[0], 10.56, "player hit feedback reports damage after melee-form reduction")
 	t.assert_equal(recovery_player._action_visual_clip, &"hit", "confirmed nonlethal player damage selects the hit clip")
 	recovery_player.take_damage(1000.0)
 	t.assert_equal(recovery_player._action_visual_clip, &"death", "lethal player damage selects the death clip")

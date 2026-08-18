@@ -31,4 +31,8 @@ func try_cast(ability: AbilityData, now_seconds: float) -> bool:
 
 
 func on_melee_effective_hit(_now_seconds: float) -> void:
-    energy = min(energy + 1, energy_cap)
+    gain_energy(1)
+
+
+func gain_energy(amount: int) -> void:
+    energy = mini(energy + maxi(0, amount), energy_cap)

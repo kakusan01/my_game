@@ -83,7 +83,8 @@ func _test_death_resets_encounters_but_not_progress(t) -> void:
 	director.handle_player_death()
 	t.assert_true(not director.is_enemy_defeated(&"wisp_01"), "normal enemies respawn after death")
 	t.assert_true(director.is_seal_cleansed(&"moon_seal"), "cleansed seals survive death")
-	t.assert_equal(save.experience, 75, "death preserves experience")
+	t.assert_equal(save.experience, 50, "death preserves post-cleanse experience remainder")
+	t.assert_equal(save.level, 2, "death preserves the level earned from a seal event")
 	t.assert_equal(save.materials[&"red_yan_core"], 1, "death preserves materials")
 	t.assert_true(save.seals.has(&"growth_seal"), "death preserves progression seals")
 
@@ -111,5 +112,5 @@ func _test_boss_completion_grants_rewards(t) -> void:
 	director.configure_loot(LootServiceScript.new([lamp_box]), FixedRandomSourceScript.new([0.0, 0.0]))
 	director.on_enemy_died(&"red_yan", true)
 	t.assert_true(director.chapter_is_completed(), "Red Yan completes the chapter")
-	t.assert_equal(director.save.materials[&"red_yan_core"], 1, "Red Yan grants its material")
+	t.assert_equal(director.save.materials[&"red_yan_core"], 2, "Red Yan grants enough material for the first blade")
 	t.assert_true(director.save.owned_item_ids.has(&"red_yan_lamp_box"), "rolled lamp box is revealed and owned")

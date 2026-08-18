@@ -16,6 +16,9 @@ const ITEM_CATALOG: Dictionary[StringName, String] = {
     &"residual_moon_robes": "res://data/items/residual_moon_robes.tres",
     &"residual_moon_bell": "res://data/items/residual_moon_bell.tres",
     &"residual_moon_boots": "res://data/items/residual_moon_boots.tres",
+	&"white_warding_robes": "res://data/items/white_warding_robes.tres",
+	&"white_soul_bell": "res://data/items/white_soul_bell.tres",
+	&"white_cloud_boots": "res://data/items/white_cloud_boots.tres",
 }
 
 var _equipment_service := EquipmentService.new()
