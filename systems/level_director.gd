@@ -21,6 +21,10 @@ var _loot_service: LootService
 var _rng: RandomSource = RandomSourceScript.new()
 var _cleansed_seals: Dictionary[StringName, bool] = {}
 var _seal_nodes: Dictionary[StringName, Node] = {}
+var _seal_original_visibility: Dictionary[StringName, bool] = {}
+var _seal_original_process_modes: Dictionary[StringName, int] = {}
+var _seal_original_collision_layers: Dictionary[StringName, int] = {}
+var _seal_original_collision_masks: Dictionary[StringName, int] = {}
 var _registered_enemy_ids: Dictionary[StringName, bool] = {}
 var _defeated_enemy_ids: Dictionary[StringName, bool] = {}
 var _enemies: Dictionary[StringName, Enemy] = {}
@@ -54,6 +58,7 @@ func _ready() -> void:
 func bind_save(next_save: GameSave) -> void:
 	if save != next_save:
 		_active_seal_offers.clear()
+		_cleansed_seals.clear()
 	save = next_save
 	for seal_id in save.seals:
 		_cleansed_seals[seal_id] = true
@@ -83,6 +88,13 @@ func is_seal_cleansed(seal_id: StringName) -> bool:
 func register_seal(seal_id: StringName, seal_node: Node) -> void:
 	if seal_id == &"" or seal_node == null:
 		return
+	if not _seal_nodes.has(seal_id) or _seal_nodes[seal_id] != seal_node:
+		_seal_original_process_modes[seal_id] = seal_node.process_mode
+		if seal_node is CanvasItem:
+			_seal_original_visibility[seal_id] = seal_node.visible
+		if seal_node is CollisionObject2D:
+			_seal_original_collision_layers[seal_id] = seal_node.collision_layer
+			_seal_original_collision_masks[seal_id] = seal_node.collision_mask
 	_seal_nodes[seal_id] = seal_node
 	_sync_seal_node(seal_id)
 
@@ -212,16 +224,18 @@ func _sync_registered_seals() -> void:
 
 
 func _sync_seal_node(seal_id: StringName) -> void:
-	if not _cleansed_seals.has(seal_id) or not _seal_nodes.has(seal_id):
+	if not _seal_nodes.has(seal_id):
 		return
 	var seal_node := _seal_nodes[seal_id]
 	if not is_instance_valid(seal_node):
 		return
-	seal_node.visible = false
-	seal_node.process_mode = Node.PROCESS_MODE_DISABLED
+	var is_cleansed := _cleansed_seals.has(seal_id)
+	if seal_node is CanvasItem:
+		seal_node.visible = false if is_cleansed else _seal_original_visibility.get(seal_id, true)
+	seal_node.process_mode = Node.PROCESS_MODE_DISABLED if is_cleansed else _seal_original_process_modes.get(seal_id, Node.PROCESS_MODE_INHERIT)
 	if seal_node is CollisionObject2D:
-		seal_node.collision_layer = 0
-		seal_node.collision_mask = 0
+		seal_node.collision_layer = 0 if is_cleansed else _seal_original_collision_layers.get(seal_id, 1)
+		seal_node.collision_mask = 0 if is_cleansed else _seal_original_collision_masks.get(seal_id, 1)
 
 
 func _load_item_catalog() -> Array[ItemData]:

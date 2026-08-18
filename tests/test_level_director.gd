@@ -10,6 +10,7 @@ const LootServiceScript = preload("res://domain/loot_service.gd")
 func run(t) -> void:
 	_test_seals_and_checkpoint(t)
 	_test_save_backed_seals_and_scene_sync(t)
+	_test_switching_saves_rebuilds_cleansed_seals(t)
 	_test_death_resets_encounters_but_not_progress(t)
 	_test_common_enemy_loot(t)
 	_test_boss_completion_grants_rewards(t)
@@ -39,6 +40,33 @@ func _test_save_backed_seals_and_scene_sync(t) -> void:
 	var restored_director = LevelDirectorScript.new()
 	restored_director.bind_save(save)
 	t.assert_true(restored_director.is_seal_cleansed(&"gate_seal"), "new director restores level seals from save")
+	seal.free()
+
+
+func _test_switching_saves_rebuilds_cleansed_seals(t) -> void:
+	var save_a = GameSaveScript.new()
+	save_a.seals.append(&"gate_seal")
+	var save_b = GameSaveScript.new()
+	var director = LevelDirectorScript.new()
+	var seal = StaticBody2D.new()
+	seal.collision_layer = 3
+	seal.collision_mask = 5
+	director.register_seal(&"gate_seal", seal)
+
+	director.bind_save(save_a)
+	t.assert_true(director.is_seal_cleansed(&"gate_seal"), "save A restores its cleansed seal")
+	t.assert_true(not seal.visible, "save A hides its cleansed seal")
+	director.bind_save(save_b)
+	t.assert_true(not director.is_seal_cleansed(&"gate_seal"), "save B does not inherit save A's cleansed seal")
+	t.assert_true(seal.visible, "save B restores its uncleansed seal in the scene")
+	t.assert_equal(seal.collision_layer, 3, "save B restores the seal collision layer")
+	t.assert_equal(seal.collision_mask, 5, "save B restores the seal collision mask")
+
+	director.cleanse_seal(&"gate_seal")
+	t.assert_true(director.is_seal_cleansed(&"gate_seal"), "save B can cleanse the restored seal")
+	t.assert_true(save_b.seals.has(&"gate_seal"), "save B persists its own cleanse")
+	t.assert_equal(save_a.seals.size(), 1, "cleansing save B does not mutate save A")
+	t.assert_true(not seal.visible, "cleansing save B hides the seal again")
 	seal.free()
 
 
