@@ -22,6 +22,8 @@ The focused `test_final_release_fix.gd` regression covers normal-enemy and all-p
 
 The release scene now contains 15 combatants: three gated common-enemy waves, a rift-contract elite, and Red Yan. The route spans 7,400 world units and is gated by wave clears, two in-world seal pedestals, a checkpoint, a craft altar, and a two-seal Boss gate. Fourteen pre-Boss/elite kills at 50 XP, two 75-XP seal events, and the 150-XP Boss expose the level 3/6/9 seal milestones within a first clear.
 
+The deterministic [normal first-clear pacing model](FIRST_CLEAR_PACING.md) reads the live scene's 936 enemy HP, three waves, four progression gates, four world interactions, five combat roles, three Boss phases, and 6,704-unit start-to-Boss span. With documented normal-new-player mechanics and decision assumptions it derives 961.8 seconds (16:02), inside the required 900–1,200-second envelope. The regression also proves that changing live enemy health changes the estimate.
+
 World interactions use F. I opens inventory and save operations during a normal run. The craft altar opens crafting, inventory, and save panels in-world. Global seal/checkpoint/death debug buttons were removed.
 
 ## Automated commands
@@ -43,6 +45,6 @@ Expected output includes `launch=PASS`, `console_errors=0`, `non_2xx_http_respon
 
 ## Honest remaining concerns
 
-- The three-wave/elite/Boss structure is designed to satisfy the requested 15–20 minute first-clear envelope, but this exact duration was not stopwatch-validated by a human full clear in this automated session.
+- The objective live-content model derives a 16:02 normal first clear; a human stopwatch run remains desirable for calibration but is not yet available.
 - Energy-backed ranged casts, Boss completion, first-clear crafting, and set activation are regression-covered, but the Chromium pass did not complete the whole level by hand.
 - Godot's standalone test runner still logs RID/ObjectDB/resource shutdown leaks despite returning `0 failures` and exit 0.

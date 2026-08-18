@@ -45,6 +45,7 @@ var _control_duration_bonus := 0.0
 var _progression_energy_cap_bonus := 0
 var _progression_energy_recovery_bonus := 0
 var _progression_dodge_bonus := 0.0
+var _progression_heal_bonus := 0.0
 var _extra_energy_proc_ready_at := 0.0
 
 @onready var _animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
@@ -94,11 +95,12 @@ func apply_progression(save: GameSave) -> void:
 		return
 	_level_attack_bonus = maxf(0.0, float(save.level - 1) * 2.0)
 	max_health = _base_max_health + maxf(0.0, float(save.level - 1) * 12.0)
-	health = minf(max_health, health + maxf(0.0, max_health - _base_max_health))
+	health = clampf(health, 0.0, max_health)
 	_progression_energy_cap_bonus = 2 if save.seals.has(&"energy_capacity") else 0
 	_progression_dodge_bonus = 0.05 if save.seals.has(&"dodge_invulnerability") else 0.0
 	_control_duration_bonus = 0.25 if save.seals.has(&"control_duration") else 0.0
 	_progression_energy_recovery_bonus = 1 if save.seals.has(&"melee_energy_gain") else 0
+	_progression_heal_bonus = 0.2 if save.seals.has(&"potion_heal_speed") else 0.0
 	apply_equipment_stats(equipment_stats)
 	health_changed.emit(health, max_health)
 
@@ -268,13 +270,13 @@ func is_guarding() -> bool:
 	return combat_state.form == AbilityData.Form.MELEE and _now_seconds() < _guard_until
 
 
-func on_ranged_effective_hit() -> void:
+func on_ranged_skill_effective_hit() -> void:
 	if equipment_stats.get(&"ranged_hit_damage_reduction", 0.0) > 0.0:
 		_ranged_guard_until = _now_seconds() + equipment_stats.get(&"ranged_hit_damage_reduction_duration", 3.0)
 
 
 func recover_health(amount: float) -> float:
-	var scaled: float = maxf(0.0, amount) * (1.0 + equipment_stats.get(&"potion_heal_speed", 0.0))
+	var scaled: float = maxf(0.0, amount) * (1.0 + _progression_heal_bonus + equipment_stats.get(&"potion_heal_speed", 0.0))
 	var before: float = health
 	health = minf(max_health, health + scaled)
 	health_changed.emit(health, max_health)
@@ -325,7 +327,8 @@ func _spawn_skill_effect(ability: AbilityData) -> void:
 			self,
 			applied_control,
 			ability.can_interrupt,
-			_animation_name_for_ability(ability)
+			_animation_name_for_ability(ability),
+			PlayerCombatEffectScript.EffectOrigin.ACTIVE_SKILL
 		)
 		add_child(projectile)
 	else:
@@ -335,7 +338,8 @@ func _spawn_skill_effect(ability: AbilityData) -> void:
 			true,
 			applied_control,
 			ability.can_interrupt,
-			_animation_name_for_ability(ability)
+			_animation_name_for_ability(ability),
+			PlayerCombatEffectScript.EffectOrigin.ACTIVE_SKILL
 		)
 
 
@@ -427,7 +431,8 @@ func _spawn_melee_hitbox(
 	restores_energy: bool,
 	control_seconds := 0.0,
 	can_interrupt := false,
-	visual_style: StringName = &"melee_basic_1"
+	visual_style: StringName = &"melee_basic_1",
+	effect_origin := PlayerCombatEffectScript.EffectOrigin.BASIC_ATTACK
 ) -> void:
 	var hitbox := PlayerCombatEffectScript.new()
 	hitbox.name = effect_name
@@ -441,7 +446,8 @@ func _spawn_melee_hitbox(
 		self,
 		control_seconds,
 		can_interrupt,
-		visual_style
+		visual_style,
+		effect_origin
 	)
 	add_child(hitbox)
 
@@ -459,7 +465,8 @@ func _spawn_ranged_basic_effect() -> void:
 		self,
 		0.0,
 		false,
-		&"ranged_basic_attack"
+		&"ranged_basic_attack",
+		PlayerCombatEffectScript.EffectOrigin.BASIC_ATTACK
 	)
 	add_child(projectile)
 

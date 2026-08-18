@@ -2,6 +2,7 @@ class_name PlayerCombatEffect
 extends Area2D
 
 enum Kind { MELEE_HITBOX, PROJECTILE }
+enum EffectOrigin { BASIC_ATTACK, ACTIVE_SKILL }
 
 var kind := Kind.MELEE_HITBOX
 var damage := 0.0
@@ -11,6 +12,7 @@ var restores_energy := false
 var control_seconds := 0.0
 var can_interrupt := false
 var visual_style: StringName = &""
+var effect_origin := EffectOrigin.BASIC_ATTACK
 var source_player: Player
 var _elapsed := 0.0
 var _hit_targets: Dictionary = {}
@@ -25,7 +27,8 @@ func configure(
 	next_source_player: Player,
 	next_control_seconds := 0.0,
 	next_can_interrupt := false,
-	next_visual_style: StringName = &""
+	next_visual_style: StringName = &"",
+	next_effect_origin := EffectOrigin.BASIC_ATTACK
 ) -> void:
 	kind = next_kind
 	damage = next_damage
@@ -36,6 +39,7 @@ func configure(
 	control_seconds = maxf(0.0, next_control_seconds)
 	can_interrupt = next_can_interrupt
 	visual_style = next_visual_style
+	effect_origin = next_effect_origin
 	monitoring = true
 	collision_layer = 0
 	collision_mask = 1
@@ -122,8 +126,8 @@ func _on_target_entered(target: Node) -> void:
 		combat_target.call("interrupt_action")
 	if restores_energy and source_player != null:
 		source_player.on_melee_hit(combat_target)
-	if kind == Kind.PROJECTILE and source_player != null:
-		source_player.on_ranged_effective_hit()
+	if kind == Kind.PROJECTILE and effect_origin == EffectOrigin.ACTIVE_SKILL and source_player != null:
+		source_player.on_ranged_skill_effective_hit()
 	if kind == Kind.PROJECTILE:
 		queue_free()
 

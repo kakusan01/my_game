@@ -4,6 +4,7 @@ const BossRedYanScript = preload("res://actors/enemies/boss_red_yan.gd")
 const EnemyScript = preload("res://actors/enemies/enemy.gd")
 const FixedRandomSourceScript = preload("res://domain/fixed_random_source.gd")
 const GameSaveScript = preload("res://domain/game_save.gd")
+const GameStateScript = preload("res://autoload/game_state.gd")
 const ItemDataScript = preload("res://domain/item_data.gd")
 const InventoryPanelScript = preload("res://ui/inventory_panel.gd")
 const LevelDirectorScript = preload("res://systems/level_director.gd")
@@ -15,9 +16,13 @@ const PlayerScript = preload("res://actors/player/player.gd")
 func run(t) -> void:
 	_test_enemy_and_boss_attacks_damage_player(t)
 	_test_player_growth_defense_and_respawn(t)
+	_test_save_publications_preserve_current_health(t)
+	_test_progression_recovery_seal_changes_live_healing(t)
 	_test_first_clear_rewards_and_runtime_common_catalog(t)
 	_test_dual_form_contract(t)
+	_test_only_ranged_skills_activate_five_piece_guard(t)
 	_test_level_has_world_interactions_and_encounter_gates(t)
+	_test_first_clear_pacing_model(t)
 	_test_saved_world_seal_interaction_stays_cleared(t)
 
 
@@ -76,6 +81,43 @@ func _test_player_growth_defense_and_respawn(t) -> void:
 	player.free()
 
 
+func _test_save_publications_preserve_current_health(t) -> void:
+	var state = GameStateScript.new()
+	var player = PlayerScript.new()
+	state.save_changed.connect(player._on_game_save_changed.bind(state))
+	var save = GameSaveScript.new()
+	save.level = 4
+	player.health = 40.0
+	state.set_save(save)
+	t.assert_equal(player.max_health, 136.0, "save progression updates maximum health")
+	t.assert_equal(player.health, 40.0, "raising maximum health preserves current health")
+	state.set_save(save)
+	t.assert_equal(player.health, 40.0, "repeated save publication cannot heal the player")
+	player.health = 120.0
+	save.level = 1
+	state.set_save(save)
+	t.assert_equal(player.health, 100.0, "lower maximum health clamps current health")
+	player.free()
+	state.free()
+
+
+func _test_progression_recovery_seal_changes_live_healing(t) -> void:
+	var baseline_player = PlayerScript.new()
+	baseline_player.health = 40.0
+	var baseline_recovery: float = baseline_player.recover_health(10.0)
+
+	var sealed_player = PlayerScript.new()
+	var save = GameSaveScript.new()
+	save.seals.append(&"potion_heal_speed")
+	sealed_player.apply_progression(save)
+	sealed_player.health = 40.0
+	var sealed_recovery: float = sealed_player.recover_health(10.0)
+	t.assert_equal(baseline_recovery, 10.0, "base recovery uses the requested amount")
+	t.assert_equal(sealed_recovery, 12.0, "potion recovery seal increases the live recovery path by twenty percent")
+	baseline_player.free()
+	sealed_player.free()
+
+
 func _test_first_clear_rewards_and_runtime_common_catalog(t) -> void:
 	var catalog: Array[ItemData] = LevelDirectorScript.load_runtime_item_catalog()
 	var service = LootServiceScript.new(catalog)
@@ -111,6 +153,32 @@ func _test_dual_form_contract(t) -> void:
 	enemy.free()
 
 
+func _test_only_ranged_skills_activate_five_piece_guard(t) -> void:
+	var player = PlayerScript.new()
+	player.apply_equipment_stats({
+		&"ranged_hit_damage_reduction": 1.0,
+		&"ranged_hit_damage_reduction_duration": 3.0,
+	})
+	player.combat_state.switch_form()
+	var target = EnemyScript.new()
+	player._spawn_ranged_basic_effect()
+	var basic_projectile := player.get_node_or_null("RangedBasicProjectile")
+	t.assert_true(basic_projectile != null, "ranged basic creates a combat effect")
+	if basic_projectile != null:
+		basic_projectile.body_entered.emit(target)
+	t.assert_equal(player.preview_incoming_damage(100.0), 100.0, "ranged basic hits do not activate the five-piece skill guard")
+
+	var ranged_q := load("res://data/abilities/ranged_q.tres") as AbilityData
+	player._spawn_skill_effect(ranged_q)
+	var skill_projectile := player.get_node_or_null("镇魂钉Projectile")
+	t.assert_true(skill_projectile != null, "ranged Q creates a skill combat effect")
+	if skill_projectile != null:
+		skill_projectile.body_entered.emit(target)
+	t.assert_equal(player.preview_incoming_damage(100.0), 75.0, "ranged Q/E/R skill hits activate the five-piece skill guard")
+	player.free()
+	target.free()
+
+
 func _test_level_has_world_interactions_and_encounter_gates(t) -> void:
 	var scene := load("res://scenes/residual_moon_shrine.tscn") as PackedScene
 	var level := scene.instantiate()
@@ -125,6 +193,46 @@ func _test_level_has_world_interactions_and_encounter_gates(t) -> void:
 	t.assert_true(director.common_experience >= 45, "wave experience exposes early level milestones")
 	t.assert_true(director.get("seal_event_experience") != null and director.get("seal_event_experience") >= 75, "stage interactions contribute meaningful progression")
 	level.free()
+
+
+func _test_first_clear_pacing_model(t) -> void:
+	if not ResourceLoader.exists("res://systems/first_clear_pacing_model.gd"):
+		t.assert_true(false, "a deterministic first-clear pacing model exists")
+		return
+	var pacing_script := load("res://systems/first_clear_pacing_model.gd") as Script
+	t.assert_true(pacing_script != null, "a deterministic first-clear pacing model exists")
+	if pacing_script == null:
+		return
+	var scene := load("res://scenes/residual_moon_shrine.tscn") as PackedScene
+	var level := scene.instantiate()
+	var estimate: Dictionary = pacing_script.estimate(level)
+	t.assert_equal(estimate.get(&"enemy_health", 0.0), 936.0, "pacing reads the live enemies' total health")
+	t.assert_equal(estimate.get(&"wave_count", 0), 3, "pacing reads the three live encounter waves")
+	t.assert_equal(estimate.get(&"interaction_count", 0), 4, "pacing reads all required world interactions")
+	t.assert_equal(estimate.get(&"progression_gate_count", 0), 4, "pacing reads wave and Boss progression gates")
+	var total_seconds: float = estimate.get(&"total_seconds", 0.0)
+	t.assert_true(total_seconds >= 900.0 and total_seconds <= 1200.0, "normal first-clear estimate is within fifteen to twenty minutes")
+
+	var first_enemy := _find_first_enemy(level)
+	if first_enemy != null:
+		first_enemy.max_health += 60.0
+	var tougher_estimate: Dictionary = pacing_script.estimate(level)
+	t.assert_equal(
+		roundi(tougher_estimate.get(&"total_seconds", 0.0) - total_seconds),
+		10,
+		"sixty additional enemy health adds ten seconds at the documented expected DPS"
+	)
+	level.free()
+
+
+func _find_first_enemy(root: Node) -> Enemy:
+	if root is Enemy:
+		return root
+	for child in root.get_children():
+		var found := _find_first_enemy(child)
+		if found != null:
+			return found
+	return null
 
 
 func _count_group(root: Node, group: StringName) -> int:
