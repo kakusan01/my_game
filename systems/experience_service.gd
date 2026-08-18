@@ -10,6 +10,10 @@ const SEAL_POOL: Array[StringName] = [
     &"energy_capacity",
     &"dodge_invulnerability",
     &"potion_heal_speed",
+    &"melee_finisher_damage",
+    &"ranged_critical_chance",
+    &"potion_charge_capacity",
+    &"parry_recovery_speed",
 ]
 
 

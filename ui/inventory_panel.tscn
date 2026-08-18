@@ -25,3 +25,5 @@ text = "行囊与装备"
 [node name="Slots" type="Label" parent="Margin/VBox"]
 
 [node name="SetEffects" type="Label" parent="Margin/VBox"]
+
+[node name="EquipmentControls" type="VBoxContainer" parent="Margin/VBox"]

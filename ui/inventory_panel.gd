@@ -173,3 +173,33 @@ func _update_view() -> void:
 	var set_label := get_node_or_null("Margin/VBox/SetEffects") as Label
 	if set_label != null:
 		set_label.text = set_effect_text
+	_update_equipment_controls()
+
+
+func _update_equipment_controls() -> void:
+	var controls := get_node_or_null("Margin/VBox/EquipmentControls") as VBoxContainer
+	if controls == null:
+		return
+	for child in controls.get_children():
+		child.queue_free()
+	if _save == null:
+		return
+	for slot_id in GameSaveScript.EQUIPMENT_SLOTS:
+		var row := HBoxContainer.new()
+		var title := Label.new()
+		title.text = SLOT_NAMES[slot_id]
+		row.add_child(title)
+		for item_id in _save.owned_item_ids:
+			var item := _item_for_id(item_id)
+			if item != null and item.slot == GameSaveScript.EQUIPMENT_SLOTS.find(slot_id):
+				var equip_button := Button.new()
+				equip_button.text = "装备 %s" % item.id
+				equip_button.disabled = _save.equipped.get(slot_id, &"") == item_id
+				equip_button.pressed.connect(equip_item.bind(slot_id, item_id))
+				row.add_child(equip_button)
+		var unequip_button := Button.new()
+		unequip_button.text = "卸下"
+		unequip_button.disabled = StringName(_save.equipped.get(slot_id, &"")).is_empty()
+		unequip_button.pressed.connect(unequip_item.bind(slot_id))
+		row.add_child(unequip_button)
+		controls.add_child(row)

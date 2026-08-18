@@ -19,4 +19,4 @@ theme_override_constants/margin_bottom = 12
 [node name="Title" type="Label" parent="Margin/VBox"]
 text = "镇契选择"
 
-[node name="Choices" type="Label" parent="Margin/VBox"]
+[node name="Choices" type="VBoxContainer" parent="Margin/VBox"]

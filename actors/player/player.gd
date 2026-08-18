@@ -22,12 +22,31 @@ var current_attack_animation: StringName = &""
 var _dodge_remaining := 0.0
 var _facing := 1.0
 var _melee_hit_targets: Dictionary = {}
+var equipment_stats: Dictionary[StringName, float] = {}
+var _base_move_speed := 0.0
+var _base_basic_attack_damage := 0.0
 
 @onready var _animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 
 
 func _ready() -> void:
 	combat_state.form_changed.connect(_on_form_changed)
+	_base_move_speed = move_speed
+	_base_basic_attack_damage = basic_attack_damage
+	var game_state := get_node_or_null("/root/GameState") if is_inside_tree() else null
+	if game_state != null:
+		game_state.equipment_stats_changed.connect(apply_equipment_stats)
+		apply_equipment_stats(game_state.equipment_stats)
+
+
+func apply_equipment_stats(stats: Dictionary[StringName, float]) -> void:
+	if _base_move_speed == 0.0:
+		_base_move_speed = move_speed
+	if _base_basic_attack_damage == 0.0:
+		_base_basic_attack_damage = basic_attack_damage
+	equipment_stats = stats.duplicate()
+	move_speed = _base_move_speed + equipment_stats.get(&"move_speed", 0.0)
+	basic_attack_damage = _base_basic_attack_damage + equipment_stats.get(&"attack", 0.0)
 
 
 func _physics_process(delta: float) -> void:

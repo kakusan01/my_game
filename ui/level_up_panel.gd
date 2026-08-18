@@ -42,12 +42,17 @@ func choose_seal(seal_id: StringName) -> bool:
 
 
 func _update_view() -> void:
-	var choices := get_node_or_null("Margin/VBox/Choices") as Label
-	if choices != null:
-		var labels: Array[String] = []
-		for seal_id in offered_seals:
-			labels.append(str(seal_id))
-		choices.text = "\n".join(labels)
+	var choices := get_node_or_null("Margin/VBox/Choices") as VBoxContainer
+	if choices == null:
+		return
+	for child in choices.get_children():
+		child.queue_free()
+	for seal_id in offered_seals:
+		var choice := Button.new()
+		choice.name = str(seal_id)
+		choice.text = str(seal_id)
+		choice.pressed.connect(choose_seal.bind(seal_id))
+		choices.add_child(choice)
 
 
 func _game_state() -> Node:

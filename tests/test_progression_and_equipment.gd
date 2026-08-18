@@ -28,13 +28,15 @@ func _test_progression(t) -> void:
     save.seals.append(level_three_offers[0])
     var level_six_offers = service.grant(save, 300)
     t.assert_equal(save.level, 6, "experience reaches the second seal level")
-    t.assert_equal(level_six_offers.size(), 2, "level six only offers seals not shown at level three")
+    t.assert_equal(level_six_offers.size(), 3, "level six offers exactly three unused seals")
     for seal_id in level_six_offers:
         t.assert_true(not level_three_offers.has(seal_id), "unselected level-three seals never reappear")
 
     var level_nine_offers = service.grant(save, 300)
     t.assert_equal(save.level, 9, "experience reaches the third seal level")
-    t.assert_equal(level_nine_offers.size(), 0, "level nine has no duplicate seal offers remaining")
+    t.assert_equal(level_nine_offers.size(), 3, "level nine offers exactly three unused seals")
+    for seal_id in level_nine_offers:
+        t.assert_true(not level_three_offers.has(seal_id) and not level_six_offers.has(seal_id), "level nine seals never repeat an earlier offer")
 
     service.grant(save, 10000)
     t.assert_equal(save.level, 10, "experience cannot exceed the chapter level cap")
