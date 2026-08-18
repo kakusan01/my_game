@@ -9,6 +9,7 @@ signal respawn_requested(position: Vector2)
 signal chapter_completed()
 signal encounter_reset()
 signal loot_revealed(item_id: StringName)
+signal seal_offers_available(offers: Array[StringName])
 
 @export var default_respawn_position := Vector2(96, 424)
 @export var common_experience := 25
@@ -120,7 +121,12 @@ func is_enemy_defeated(enemy_id: StringName) -> bool:
 func on_enemy_died(enemy_id: StringName, is_boss: bool) -> void:
 	mark_enemy_defeated(enemy_id)
 	if save != null:
-		_experience_service.grant(save, boss_experience if is_boss else common_experience)
+		var offers := _experience_service.grant(save, boss_experience if is_boss else common_experience)
+		var game_state := _game_state()
+		if game_state != null:
+			game_state.set_save(save)
+		if not offers.is_empty():
+			seal_offers_available.emit(offers)
 		if not is_boss and _loot_service != null:
 			_grant_items(_loot_service.roll_common(_rng))
 	if is_boss and enemy_id == &"red_yan":
@@ -153,6 +159,9 @@ func _complete_chapter() -> void:
 		for material_id in rewards[&"materials"]:
 			save.materials[material_id] = save.materials.get(material_id, 0) + rewards[&"materials"][material_id]
 		_grant_items(rewards[&"items"])
+		var game_state := _game_state()
+		if game_state != null:
+			game_state.set_save(save)
 	chapter_completed.emit()
 	var epilogue := get_node_or_null("../CanvasLayer/EpiloguePanel") as Control
 	if epilogue != null:
@@ -198,3 +207,9 @@ func _load_item_catalog() -> Array[ItemData]:
 		if item != null:
 			catalog.append(item)
 	return catalog
+
+
+func _game_state() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_node_or_null("/root/GameState")

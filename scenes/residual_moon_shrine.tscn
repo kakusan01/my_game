@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://systems/level_director.gd" id="1_director"]
 [ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2_player"]
@@ -9,6 +9,9 @@
 [ext_resource type="PackedScene" path="res://actors/enemies/boss_red_yan.tscn" id="7_boss"]
 [ext_resource type="PackedScene" path="res://scenes/checkpoint_shrine.tscn" id="8_altar"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="9_hud"]
+[ext_resource type="PackedScene" path="res://ui/inventory_panel.tscn" id="10_inventory"]
+[ext_resource type="PackedScene" path="res://ui/altar_panel.tscn" id="11_altar_panel"]
+[ext_resource type="PackedScene" path="res://ui/level_up_panel.tscn" id="12_level_up"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(3120, 80)
@@ -137,6 +140,24 @@ color = Color(0.98, 0.36, 0.3, 1)
 
 [node name="Hud" parent="CanvasLayer" instance=ExtResource("9_hud")]
 
+[node name="InventoryPanel" parent="CanvasLayer" instance=ExtResource("10_inventory")]
+offset_left = 840.0
+offset_top = 18.0
+offset_right = 1260.0
+offset_bottom = 358.0
+
+[node name="AltarPanel" parent="CanvasLayer" instance=ExtResource("11_altar_panel")]
+offset_left = 20.0
+offset_top = 440.0
+offset_right = 300.0
+offset_bottom = 550.0
+
+[node name="LevelUpPanel" parent="CanvasLayer" instance=ExtResource("12_level_up")]
+offset_left = 485.0
+offset_top = 180.0
+offset_right = 795.0
+offset_bottom = 350.0
+
 [node name="FlowPanel" type="PanelContainer" parent="CanvasLayer"]
 offset_left = 20.0
 offset_top = 570.0
@@ -185,3 +206,4 @@ vertical_alignment = 1
 [connection signal="pressed" from="CanvasLayer/FlowPanel/Margin/Actions/CleanseMoon" to="Director" method="cleanse_seal" binds=[&"moon_seal"]]
 [connection signal="pressed" from="CanvasLayer/FlowPanel/Margin/Actions/Death" to="Director" method="handle_player_death"]
 [connection signal="respawn_requested" from="Director" to="Player" method="set_global_position"]
+[connection signal="seal_offers_available" from="Director" to="CanvasLayer/LevelUpPanel" method="present_from_game_state"]
