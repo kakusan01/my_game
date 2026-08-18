@@ -24,6 +24,13 @@ class ControlTarget extends DamageTarget:
 		interrupted = true
 
 
+func _hurtbox_for(owner: Node2D) -> Area2D:
+	var hurtbox := Area2D.new()
+	hurtbox.name = "Hurtbox"
+	owner.add_child(hurtbox)
+	return hurtbox
+
+
 func run(t) -> void:
 	var player := PlayerScript.new()
 	player._ready()
@@ -53,13 +60,15 @@ func run(t) -> void:
 		t.assert_equal(target.hit_count, 2, "projectile damages its collision target")
 
 	var control_target := ControlTarget.new()
+	var control_hurtbox := _hurtbox_for(control_target)
 	player.abilities = [_ranged_control()]
 	player.combat_state.energy = 9
 	player._cast_skill(0)
 	var control_projectile := player.get_node_or_null("缚灵符Projectile")
 	if control_projectile != null:
-		control_projectile.body_entered.emit(control_target)
+		control_projectile.area_entered.emit(control_hurtbox)
 		t.assert_equal(control_target.control_seconds, 1.5, "缚灵符 applies its control duration to valid targets")
+		t.assert_equal(control_target.hit_count, 1, "hurtbox collision damages its combat-owner root")
 
 	var interrupt_player := PlayerScript.new()
 	interrupt_player._ready()
@@ -67,12 +76,26 @@ func run(t) -> void:
 	interrupt_player._cast_skill(0)
 	var interrupt_hitbox := interrupt_player.get_node_or_null("镇势Hitbox")
 	if interrupt_hitbox != null:
-		interrupt_hitbox.body_entered.emit(control_target)
+		interrupt_hitbox.area_entered.emit(control_hurtbox)
 		t.assert_true(control_target.interrupted, "镇势 interrupts an interruptible target action")
+
+	var recovery_player := PlayerScript.new()
+	recovery_player._ready()
+	var recovery_target := DamageTarget.new()
+	var recovery_hurtbox := _hurtbox_for(recovery_target)
+	recovery_player._start_basic_attack()
+	var recovery_swing := recovery_player.get_node_or_null("MeleeBasicSwing")
+	if recovery_swing != null:
+		recovery_swing.area_entered.emit(recovery_hurtbox)
+		recovery_swing.area_entered.emit(recovery_hurtbox)
+		t.assert_equal(recovery_target.hit_count, 1, "hurtbox is deduplicated by combat owner")
+		t.assert_equal(recovery_player.combat_state.energy, 1, "melee recovery receives the resolved combat owner")
 	player.free()
 	interrupt_player.free()
+	recovery_player.free()
 	target.free()
 	control_target.free()
+	recovery_target.free()
 
 
 func _ranged_q() -> AbilityData:

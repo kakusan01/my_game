@@ -60,16 +60,28 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_target_entered(target: Node) -> void:
-	if target == source_player or _hit_targets.has(target):
+	if target == source_player or (source_player != null and source_player.is_ancestor_of(target)):
 		return
-	_hit_targets[target] = true
-	if target.has_method("take_damage"):
-		target.call("take_damage", damage, source_player)
-	if control_seconds > 0.0 and target.has_method("apply_control"):
-		target.call("apply_control", control_seconds)
-	if can_interrupt and target.has_method("interrupt_action"):
-		target.call("interrupt_action")
+	var combat_target := _resolve_combat_target(target)
+	if combat_target == null or combat_target == source_player or _hit_targets.has(combat_target):
+		return
+	_hit_targets[combat_target] = true
+	if combat_target.has_method("take_damage"):
+		combat_target.call("take_damage", damage, source_player)
+	if control_seconds > 0.0 and combat_target.has_method("apply_control"):
+		combat_target.call("apply_control", control_seconds)
+	if can_interrupt and combat_target.has_method("interrupt_action"):
+		combat_target.call("interrupt_action")
 	if restores_energy and source_player != null:
-		source_player.on_melee_hit(target)
+		source_player.on_melee_hit(combat_target)
 	if kind == Kind.PROJECTILE:
 		queue_free()
+
+
+func _resolve_combat_target(collision_node: Node) -> Node:
+	var candidate: Node = collision_node
+	while candidate != null:
+		if candidate.has_method("take_damage") or candidate.has_method("apply_control") or candidate.has_method("interrupt_action"):
+			return candidate
+		candidate = candidate.get_parent()
+	return null

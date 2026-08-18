@@ -25,3 +25,10 @@
 - `Enemy.action_telegraphed` is now consumed by a short-lived `EnemyTelegraph` Node2D. Standard enemy colors remain blue/purple; the `contract_rift` branch renders a larger purple ring with a black inner warning.
 - Headless test suite after the fix: `0 failures`.
 - Headless editor parse after the fix: completed without parse errors.
+
+## Fix round 2 evidence
+
+- Player hit callbacks now walk from a colliding child (such as `Hurtbox: Area2D`) to the nearest ancestor implementing the combat-target contract. Self filtering covers both the player root and its children.
+- Damage, control, interruption, target deduplication, and melee energy recovery all use that resolved root target.
+- Added a runtime-style test that emits `area_entered` with a root-owned Hurtbox; it verifies `缚灵符` damage/control, `镇势` interruption, and repeated basic-melee recovery deduplication.
+- Headless suite: `0 failures`. Headless editor parse: completed without parse errors.
