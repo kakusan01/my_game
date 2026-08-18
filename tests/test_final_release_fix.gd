@@ -11,13 +11,14 @@ const LevelDirectorScript = preload("res://systems/level_director.gd")
 const LevelInteractionScript = preload("res://systems/level_interaction.gd")
 const LootServiceScript = preload("res://domain/loot_service.gd")
 const PlayerScript = preload("res://actors/player/player.gd")
+const SavePanelScript = preload("res://ui/save_panel.gd")
 
 
 func run(t) -> void:
 	_test_enemy_and_boss_attacks_damage_player(t)
 	_test_player_growth_defense_and_respawn(t)
 	_test_save_publications_preserve_current_health(t)
-	_test_progression_recovery_seal_changes_live_healing(t)
+	_test_checkpoint_recovery_observes_potion_heal_speed(t)
 	_test_first_clear_rewards_and_runtime_common_catalog(t)
 	_test_dual_form_contract(t)
 	_test_only_ranged_skills_activate_five_piece_guard(t)
@@ -84,38 +85,70 @@ func _test_player_growth_defense_and_respawn(t) -> void:
 func _test_save_publications_preserve_current_health(t) -> void:
 	var state = GameStateScript.new()
 	var player = PlayerScript.new()
+	player._ready()
 	state.save_changed.connect(player._on_game_save_changed.bind(state))
-	var save = GameSaveScript.new()
-	save.level = 4
-	player.health = 40.0
-	state.set_save(save)
+	var loaded_save = GameSaveScript.new()
+	loaded_save.level = 4
+	var save_panel = SavePanelScript.new()
+	save_panel.game_state = state
+	save_panel._apply_save(loaded_save)
 	t.assert_equal(player.max_health, 136.0, "save progression updates maximum health")
-	t.assert_equal(player.health, 40.0, "raising maximum health preserves current health")
-	state.set_save(save)
+	t.assert_equal(player.health, 136.0, "a level-four save loaded after player ready starts at full computed health")
+	player.health = 40.0
+	loaded_save.level = 5
+	state.set_save(loaded_save)
+	t.assert_equal(player.max_health, 148.0, "later save publications still recompute maximum health")
+	t.assert_equal(player.health, 40.0, "raising maximum health after initialization preserves current health")
+	state.set_save(loaded_save)
 	t.assert_equal(player.health, 40.0, "repeated save publication cannot heal the player")
 	player.health = 120.0
-	save.level = 1
-	state.set_save(save)
+	loaded_save.level = 1
+	state.set_save(loaded_save)
 	t.assert_equal(player.health, 100.0, "lower maximum health clamps current health")
+	save_panel.free()
 	player.free()
 	state.free()
 
 
-func _test_progression_recovery_seal_changes_live_healing(t) -> void:
+func _test_checkpoint_recovery_observes_potion_heal_speed(t) -> void:
+	var root := Node2D.new()
+	var director = LevelDirectorScript.new()
+	director.name = "Director"
+	root.add_child(director)
+	var checkpoint = LevelInteractionScript.new()
+	checkpoint.kind = LevelInteractionScript.Kind.CHECKPOINT
+	checkpoint.interaction_id = &"recovery_test"
+	root.add_child(checkpoint)
+
 	var baseline_player = PlayerScript.new()
 	baseline_player.health = 40.0
-	var baseline_recovery: float = baseline_player.recover_health(10.0)
+	checkpoint.activate(baseline_player)
+	t.assert_equal(baseline_player.health, 40.0, "checkpoint activation starts recovery instead of erasing the rate difference with an instant full heal")
+	if checkpoint.has_method("_process"):
+		checkpoint._process(1.0)
+	else:
+		t.assert_true(false, "checkpoint has a real timed gameplay recovery process")
+	t.assert_equal(baseline_player.health, 60.0, "checkpoint restores twenty health during its first second")
 
 	var sealed_player = PlayerScript.new()
 	var save = GameSaveScript.new()
 	save.seals.append(&"potion_heal_speed")
 	sealed_player.apply_progression(save)
 	sealed_player.health = 40.0
-	var sealed_recovery: float = sealed_player.recover_health(10.0)
-	t.assert_equal(baseline_recovery, 10.0, "base recovery uses the requested amount")
-	t.assert_equal(sealed_recovery, 12.0, "potion recovery seal increases the live recovery path by twenty percent")
+	checkpoint.activate(sealed_player)
+	if checkpoint.has_method("_process"):
+		checkpoint._process(1.0)
+	t.assert_equal(sealed_player.health, 64.0, "potion recovery seal makes the activated checkpoint restore twenty percent faster")
+	if checkpoint.has_method("_process"):
+		checkpoint._process(1.5)
+	t.assert_equal(sealed_player.health, sealed_player.max_health, "sealed checkpoint recovery completes within two and a half seconds")
+	if checkpoint.has_method("_process"):
+		checkpoint.activate(baseline_player)
+		checkpoint._process(1.5)
+	t.assert_equal(baseline_player.health, 90.0, "unsealed checkpoint recovery is still incomplete after the same total duration")
 	baseline_player.free()
 	sealed_player.free()
+	root.free()
 
 
 func _test_first_clear_rewards_and_runtime_common_catalog(t) -> void:

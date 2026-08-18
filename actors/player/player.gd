@@ -47,6 +47,7 @@ var _progression_energy_recovery_bonus := 0
 var _progression_dodge_bonus := 0.0
 var _progression_heal_bonus := 0.0
 var _extra_energy_proc_ready_at := 0.0
+var _health_initialized := false
 
 @onready var _animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 @onready var _visual: Sprite2D = get_node_or_null("Visual")
@@ -68,13 +69,13 @@ func _ready() -> void:
 		game_state.save_changed.connect(_on_game_save_changed.bind(game_state))
 		apply_equipment_stats(game_state.equipment_stats)
 		if game_state.save != null:
-			apply_progression(game_state.save)
+			apply_progression(game_state.save, true)
 	health_changed.emit(health, max_health)
 
 
-func _on_game_save_changed(game_state: Node) -> void:
+func _on_game_save_changed(initialize_health: bool, game_state: Node) -> void:
 	if game_state.get("save") != null:
-		apply_progression(game_state.get("save"))
+		apply_progression(game_state.get("save"), initialize_health)
 
 
 func apply_equipment_stats(stats: Dictionary[StringName, float]) -> void:
@@ -90,12 +91,16 @@ func apply_equipment_stats(stats: Dictionary[StringName, float]) -> void:
 	combat_state.energy = mini(combat_state.energy, combat_state.energy_cap)
 
 
-func apply_progression(save: GameSave) -> void:
+func apply_progression(save: GameSave, initialize_health := false) -> void:
 	if save == null:
 		return
 	_level_attack_bonus = maxf(0.0, float(save.level - 1) * 2.0)
 	max_health = _base_max_health + maxf(0.0, float(save.level - 1) * 12.0)
-	health = clampf(health, 0.0, max_health)
+	if initialize_health or not _health_initialized:
+		health = max_health
+		_health_initialized = true
+	else:
+		health = clampf(health, 0.0, max_health)
 	_progression_energy_cap_bonus = 2 if save.seals.has(&"energy_capacity") else 0
 	_progression_dodge_bonus = 0.05 if save.seals.has(&"dodge_invulnerability") else 0.0
 	_control_duration_bonus = 0.25 if save.seals.has(&"control_duration") else 0.0

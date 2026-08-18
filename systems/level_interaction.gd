@@ -6,12 +6,15 @@ enum Kind { SEAL, CHECKPOINT, ALTAR, INVENTORY }
 @export var kind := Kind.SEAL
 @export var interaction_id: StringName = &""
 @export var prompt_text := "F 互动"
+@export var health_recovery_per_second := 20.0
 
 var _nearby_player: Player
 var _prompt: Label
+var _recovering_player: Player
 
 
 func _ready() -> void:
+	set_process(false)
 	collision_layer = 0
 	collision_mask = 1
 	monitoring = true
@@ -52,13 +55,29 @@ func activate(player: Player) -> void:
 			monitoring = false
 		Kind.CHECKPOINT:
 			director.set_checkpoint(interaction_id, global_position)
-			player.recover_health(player.max_health)
+			_start_health_recovery(player)
 		Kind.ALTAR:
 			director.set_checkpoint(interaction_id, global_position)
-			player.recover_health(player.max_health)
+			_start_health_recovery(player)
 			director.show_run_ui(&"altar")
 		Kind.INVENTORY:
 			director.show_run_ui(&"inventory")
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_recovering_player) or _recovering_player.health >= _recovering_player.max_health:
+		_recovering_player = null
+		set_process(false)
+		return
+	_recovering_player.recover_health(health_recovery_per_second * maxf(0.0, delta))
+	if _recovering_player.health >= _recovering_player.max_health:
+		_recovering_player = null
+		set_process(false)
+
+
+func _start_health_recovery(player: Player) -> void:
+	_recovering_player = player
+	set_process(is_instance_valid(_recovering_player) and _recovering_player.health < _recovering_player.max_health)
 
 
 func _on_body_entered(body: Node) -> void:

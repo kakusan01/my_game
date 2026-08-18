@@ -68,7 +68,7 @@ func import_pasted_game() -> void:
 func _apply_save(save: GameSave) -> void:
 	var state: Node = _game_state()
 	if state != null:
-		state.set_save(save)
+		state.set_save(save, true)
 	var scene: Node = get_tree().current_scene if is_inside_tree() else null
 	var director: Node = scene.get_node_or_null("Director") if scene != null else null
 	if director != null and director.has_method("bind_save"):

@@ -4,7 +4,7 @@ const GameSave = preload("res://domain/game_save.gd")
 const EquipmentService = preload("res://domain/equipment_service.gd")
 const ItemData = preload("res://domain/item_data.gd")
 
-signal save_changed
+signal save_changed(initialize_player_health: bool)
 signal equipment_stats_changed(stats: Dictionary[StringName, float])
 
 var save: GameSave
@@ -24,10 +24,10 @@ const ITEM_CATALOG: Dictionary[StringName, String] = {
 var _equipment_service := EquipmentService.new()
 
 
-func set_save(next_save: GameSave) -> void:
+func set_save(next_save: GameSave, initialize_player_health := false) -> void:
     save = next_save
     equipment_stats = _calculate_equipment_stats(save)
-    save_changed.emit()
+    save_changed.emit(initialize_player_health)
     equipment_stats_changed.emit(equipment_stats)
 
 

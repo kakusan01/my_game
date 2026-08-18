@@ -106,7 +106,7 @@ func _publish_save() -> void:
 	equipment_changed.emit()
 
 
-func _on_save_changed() -> void:
+func _on_save_changed(_initialize_player_health := false) -> void:
 	var state := _game_state()
 	if state != null:
 		refresh(state.get("save") as GameSave)
