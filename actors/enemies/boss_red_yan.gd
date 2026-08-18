@@ -13,11 +13,15 @@ var transition_invulnerable_until := 0.0
 var next_dangerous_action_at := 0.0
 var alternate_melee_next := true
 
+@onready var _warning_sfx: AudioStreamPlayer2D = get_node_or_null("WarningSfx")
+
 
 func _ready() -> void:
 	is_boss = true
 	enemy_id = &"red_yan"
 	super._ready()
+	action_telegraphed.connect(_on_boss_action_telegraphed)
+	_apply_phase_visual()
 
 
 func take_damage(amount: float, source: Node = null) -> void:
@@ -33,6 +37,7 @@ func refresh_phase(now_seconds: float) -> void:
 		return
 	phase = next_phase
 	transition_invulnerable_until = now_seconds + TRANSITION_INVULNERABILITY_SECONDS
+	_apply_phase_visual()
 	phase_changed.emit(phase)
 
 
@@ -77,3 +82,17 @@ func _phase_for_health() -> int:
 	if ratio >= PHASE_THREE_THRESHOLD:
 		return 2
 	return 3
+
+
+func _apply_phase_visual() -> void:
+	if _visual == null:
+		return
+	# The three boss phases live in the lower atlas band. Orange enters only in phase three.
+	_base_visual_region = Rect2((phase - 1) * 384.0, 600.0, 384.0, 320.0)
+	_visual.region_rect = _base_visual_region
+	_visual.modulate = Color("fff0d0") if phase >= 3 else Color.WHITE
+
+
+func _on_boss_action_telegraphed(_action_name: StringName, _color: Color) -> void:
+	if _warning_sfx != null and not _warning_sfx.playing:
+		_warning_sfx.play()

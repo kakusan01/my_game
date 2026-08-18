@@ -8,3 +8,8 @@ archetype = 3
 max_health = 96.0
 health = 96.0
 defense = 2.0
+
+[node name="Visual" parent="." index="0"]
+position = Vector2(0, -25)
+scale = Vector2(0.32, 0.32)
+region_rect = Rect2(0, 390, 320, 280)

@@ -49,6 +49,7 @@ func configure(
 		rectangle.size = Vector2(54.0, 36.0)
 		collision.shape = rectangle
 	add_child(collision)
+	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
@@ -57,6 +58,25 @@ func _physics_process(delta: float) -> void:
 		global_position += movement_velocity * delta
 	if _elapsed >= lifetime_seconds:
 		queue_free()
+	else:
+		queue_redraw()
+
+
+func _draw() -> void:
+	var fade := clampf(1.0 - _elapsed / maxf(lifetime_seconds, 0.01), 0.0, 1.0)
+	if kind == Kind.PROJECTILE:
+		# Blue-purple seals communicate remote energy spending without text.
+		draw_circle(Vector2.ZERO, 11.0, Color(0.12, 0.32, 0.78, 0.45 * fade))
+		draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 16, Color(0.42, 0.78, 1.0, fade), 2.5, true)
+		draw_line(Vector2(-16, 0), Vector2(16, 0), Color(0.48, 0.3, 0.9, fade), 3.0)
+		if control_seconds > 0.0:
+			draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 20, Color(0.32, 0.95, 0.95, fade), 2.0, true)
+	else:
+		# Purple-silver crescents make the melee family readable at a glance.
+		draw_arc(Vector2.ZERO, 27.0, -1.2, 1.2, 18, Color(0.77, 0.78, 0.94, fade), 5.0, true)
+		draw_arc(Vector2.ZERO, 22.0, -1.0, 1.0, 18, Color(0.49, 0.24, 0.75, fade), 4.0, true)
+		if control_seconds > 0.0:
+			draw_arc(Vector2.ZERO, 31.0, 0.0, TAU, 24, Color(0.32, 0.92, 0.91, fade), 2.0, true)
 
 
 func _on_target_entered(target: Node) -> void:

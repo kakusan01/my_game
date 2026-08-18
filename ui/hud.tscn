@@ -1,6 +1,19 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
+[ext_resource type="Texture2D" path="res://assets/ui/skill_icons.png" id="2_icons"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_melee_q"]
+atlas = ExtResource("2_icons")
+region = Rect2(32, 48, 400, 420)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_melee_e"]
+atlas = ExtResource("2_icons")
+region = Rect2(480, 48, 400, 420)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_melee_r"]
+atlas = ExtResource("2_icons")
+region = Rect2(912, 48, 400, 420)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.035, 0.055, 0.1, 0.9)
@@ -19,7 +32,7 @@ script = ExtResource("1_hud")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
 offset_left = 24.0
-offset_top = 570.0
+offset_top = 520.0
 offset_right = 680.0
 offset_bottom = 704.0
 
@@ -60,11 +73,64 @@ custom_minimum_size = Vector2(22, 8)
 custom_minimum_size = Vector2(22, 8)
 
 [node name="Abilities" type="HBoxContainer" parent="MarginContainer/PanelContainer/VBoxContainer"]
-theme_override_constants/separation = 24
+theme_override_constants/separation = 8
+
+[node name="QIcon" type="TextureRect" parent="MarginContainer/PanelContainer/VBoxContainer/Abilities"]
+custom_minimum_size = Vector2(52, 52)
+texture = SubResource("AtlasTexture_melee_q")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Q" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/Abilities"]
-custom_minimum_size = Vector2(180, 0)
+custom_minimum_size = Vector2(130, 0)
+vertical_alignment = 1
+
+[node name="EIcon" type="TextureRect" parent="MarginContainer/PanelContainer/VBoxContainer/Abilities"]
+custom_minimum_size = Vector2(52, 52)
+texture = SubResource("AtlasTexture_melee_e")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="E" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/Abilities"]
-custom_minimum_size = Vector2(180, 0)
+custom_minimum_size = Vector2(130, 0)
+vertical_alignment = 1
+
+[node name="RIcon" type="TextureRect" parent="MarginContainer/PanelContainer/VBoxContainer/Abilities"]
+custom_minimum_size = Vector2(52, 52)
+texture = SubResource("AtlasTexture_melee_r")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="R" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/Abilities"]
-custom_minimum_size = Vector2(180, 0)
+custom_minimum_size = Vector2(130, 0)
+vertical_alignment = 1
+
+[node name="AudioControls" type="HBoxContainer" parent="MarginContainer/PanelContainer/VBoxContainer"]
+theme_override_constants/separation = 6
+
+[node name="MusicLabel" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/AudioControls"]
+text = "乐  音乐"
+
+[node name="Music" type="HSlider" parent="MarginContainer/PanelContainer/VBoxContainer/AudioControls"]
+custom_minimum_size = Vector2(110, 0)
+max_value = 1.0
+step = 0.05
+value = 0.75
+
+[node name="SfxLabel" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/AudioControls"]
+text = "效果"
+
+[node name="Sfx" type="HSlider" parent="MarginContainer/PanelContainer/VBoxContainer/AudioControls"]
+custom_minimum_size = Vector2(110, 0)
+max_value = 1.0
+step = 0.05
+value = 0.85
+
+[node name="UiLabel" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/AudioControls"]
+text = "界面"
+
+[node name="Ui" type="HSlider" parent="MarginContainer/PanelContainer/VBoxContainer/AudioControls"]
+custom_minimum_size = Vector2(110, 0)
+max_value = 1.0
+step = 0.05
+value = 0.8

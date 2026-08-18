@@ -33,7 +33,12 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, fill)
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, color, 3.0, true)
 	if action_name == &"contract_rift":
+		# Purple-black nested ground glyph: distinct from cyan control rings.
+		draw_arc(Vector2.ZERO, radius * 0.7, 0.0, TAU, 8, Color("9a5bd1"), 2.0, true)
 		draw_arc(Vector2.ZERO, radius * 0.56, 0.0, TAU, 20, Color("120817"), 7.0, true)
+		for angle in range(0, 360, 45):
+			var direction := Vector2.RIGHT.rotated(deg_to_rad(angle))
+			draw_line(direction * radius * 0.28, direction * radius * 0.88, Color("26102f"), 3.0)
 
 
 func _now_seconds() -> float:

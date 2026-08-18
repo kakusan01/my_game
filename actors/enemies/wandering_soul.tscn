@@ -7,3 +7,6 @@ enemy_id = &"wandering_soul"
 archetype = 0
 max_health = 36.0
 health = 36.0
+
+[node name="Visual" parent="." index="0"]
+region_rect = Rect2(0, 0, 256, 170)

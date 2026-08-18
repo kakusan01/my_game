@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://systems/level_director.gd" id="1_director"]
 [ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2_player"]
@@ -13,6 +13,12 @@
 [ext_resource type="PackedScene" path="res://ui/altar_panel.tscn" id="11_altar_panel"]
 [ext_resource type="PackedScene" path="res://ui/level_up_panel.tscn" id="12_level_up"]
 [ext_resource type="PackedScene" path="res://ui/save_panel.tscn" id="13_save_panel"]
+[ext_resource type="Script" path="res://systems/presentation_director.gd" id="14_presentation"]
+[ext_resource type="Texture2D" path="res://assets/tiles/residual_moon_tileset.png" id="15_tiles"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/residual_moon_exploration.ogg" id="16_explore"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/residual_moon_boss.ogg" id="17_boss_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/residual_moon_phase_three.ogg" id="18_phase_three"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/seal.ogg" id="19_seal_sfx"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(3120, 80)
@@ -35,22 +41,71 @@ corner_radius_bottom_left = 8
 [node name="ResidualMoonShrine" type="Node2D"]
 
 [node name="Backdrop" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-100, -100, 3200, -100, 3200, 560, -100, 560)
+z_index = -10
+polygon = PackedVector2Array(-1000, -100, 3200, -100, 3200, 560, -1000, 560)
 color = Color(0.045, 0.03, 0.12, 1)
 
+[node name="ShrineArt" type="Node2D" parent="."]
+z_index = -7
+
+[node name="GateWindow" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(360, 290)
+scale = Vector2(1.35, 1.35)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 784, 314, 157)
+
+[node name="BrokenGate" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(1030, 330)
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(157, 470, 314, 157)
+
+[node name="MoonAltar" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(1490, 352)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 627, 314, 157)
+
+[node name="HallWindow" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(2250, 292)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 784, 314, 157)
+
+[node name="BossGlyph" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(2700, 430)
+scale = Vector2(1.35, 0.55)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 1098, 157, 157)
+modulate = Color(0.72, 0.46, 0.92, 0.65)
+
 [node name="MoonRoad" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-100, 470, 3200, 470, 3200, 530, -100, 530)
+z_index = -6
+polygon = PackedVector2Array(-1000, 470, 3200, 470, 3200, 530, -1000, 530)
 color = Color(0.14, 0.1, 0.28, 1)
 
 [node name="RegionOneGlow" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(0, 0, 980, 0, 980, 470, 0, 470)
+z_index = -9
+polygon = PackedVector2Array(-1000, 0, 980, 0, 980, 470, -1000, 470)
 color = Color(0.11, 0.08, 0.27, 1)
 
 [node name="RegionTwoGlow" type="Polygon2D" parent="."]
+z_index = -9
 polygon = PackedVector2Array(980, 0, 1980, 0, 1980, 470, 980, 470)
 color = Color(0.15, 0.09, 0.31, 1)
 
 [node name="RegionThreeGlow" type="Polygon2D" parent="."]
+z_index = -9
 polygon = PackedVector2Array(1980, 0, 3100, 0, 3100, 470, 1980, 470)
 color = Color(0.22, 0.06, 0.19, 1)
 
@@ -63,6 +118,28 @@ shape = SubResource("RectangleShape2D_floor")
 [node name="Director" type="Node" parent="."]
 script = ExtResource("1_director")
 default_respawn_position = Vector2(96, 424)
+
+[node name="Presentation" type="Node" parent="."]
+script = ExtResource("14_presentation")
+
+[node name="Exploration" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("16_explore")
+volume_db = -4.0
+bus = &"Music"
+
+[node name="Boss" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("17_boss_music")
+volume_db = -36.0
+bus = &"Music"
+
+[node name="PhaseThree" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("18_phase_three")
+volume_db = -30.0
+bus = &"Music"
+
+[node name="Seal" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("19_seal_sfx")
+bus = &"Ui"
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(96, 424)
@@ -167,9 +244,9 @@ offset_bottom = 625.0
 
 [node name="FlowPanel" type="PanelContainer" parent="CanvasLayer"]
 offset_left = 20.0
-offset_top = 570.0
-offset_right = 620.0
-offset_bottom = 704.0
+offset_top = 18.0
+offset_right = 780.0
+offset_bottom = 96.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="Margin" type="MarginContainer" parent="CanvasLayer/FlowPanel"]

@@ -32,9 +32,22 @@ var _combat_state: PlayerCombatState
 	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/E"),
 	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/R"),
 ]
+@onready var _ability_icons: Array[TextureRect] = [
+	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/QIcon"),
+	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/EIcon"),
+	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/RIcon"),
+]
+@onready var _music_slider: HSlider = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/AudioControls/Music")
+@onready var _sfx_slider: HSlider = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/AudioControls/Sfx")
+@onready var _ui_slider: HSlider = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/AudioControls/Ui")
+
+var _icon_atlas: Texture2D = preload("res://assets/ui/skill_icons.png")
 
 
 func _ready() -> void:
+	_bind_audio_slider(_music_slider, &"Music")
+	_bind_audio_slider(_sfx_slider, &"Sfx")
+	_bind_audio_slider(_ui_slider, &"Ui")
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state != null:
 		bind_game_state(game_state)
@@ -139,3 +152,26 @@ func _update_view() -> void:
 			var cooldown := cooldown_labels[index]
 			label.text = "%s  %s%s" % [["Q", "E", "R"][index], ability_names[index], "  " + cooldown if not cooldown.is_empty() else ""]
 			label.modulate = Color("7f8795") if ability_disabled[index] else Color.WHITE
+		var icon := _ability_icons[index]
+		if icon != null:
+			icon.texture = _icon_for(index, current_form)
+			icon.modulate = Color("707789") if ability_disabled[index] else Color.WHITE
+
+
+func _icon_for(slot: int, form: AbilityData.Form) -> AtlasTexture:
+	var atlas_texture := AtlasTexture.new()
+	atlas_texture.atlas = _icon_atlas
+	var row_y := 512.0 if form == AbilityData.Form.RANGED else 48.0
+	var column_x: float = [32.0, 480.0, 912.0][clampi(slot, 0, 2)]
+	atlas_texture.region = Rect2(column_x, row_y, 400.0, 420.0)
+	return atlas_texture
+
+
+func _bind_audio_slider(slider: HSlider, bus_name: StringName) -> void:
+	if slider == null:
+		return
+	slider.value_changed.connect(func(value: float) -> void:
+		var index := AudioServer.get_bus_index(bus_name)
+		if index >= 0:
+			AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.0001)))
+	)

@@ -28,12 +28,18 @@ var shielded_until := 0.0
 var attack_ready_at := 0.0
 var interruptible_until := 0.0
 var target: Node2D
+var _base_visual_region := Rect2()
+
+@onready var _visual: Sprite2D = get_node_or_null("Visual")
+@onready var _animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 
 
 func _ready() -> void:
 	health = clampf(health, 0.0, max_health)
 	_ensure_hurtbox()
 	action_telegraphed.connect(_show_telegraph)
+	if _visual != null:
+		_base_visual_region = _visual.region_rect
 
 
 func _physics_process(_delta: float) -> void:
@@ -50,6 +56,7 @@ func _physics_process(_delta: float) -> void:
 		ai_state = AiState.IDLE
 		velocity = Vector2.ZERO
 	move_and_slide()
+	_update_visual()
 
 
 ## Compatible with PlayerCombatEffect: targets need only expose this method.
@@ -63,9 +70,17 @@ func take_damage(amount: float, _source: Node = null) -> void:
 	)
 	var applied := result.damage
 	health = maxf(0.0, health - applied)
+	_play_animation(&"hit")
+	if _visual != null:
+		var tween := create_tween()
+		_visual.modulate = Color("ff8a62")
+		tween.tween_property(_visual, "modulate", Color.WHITE, 0.18)
 	if health <= 0.0:
 		is_defeated = true
 		ai_state = AiState.DEAD
+		_play_animation(&"death")
+		if _visual != null:
+			create_tween().tween_property(_visual, "modulate:a", 0.0, 0.55)
 		died.emit(enemy_id, is_boss)
 
 
@@ -73,6 +88,9 @@ func apply_control(duration_seconds: float) -> void:
 	if is_defeated:
 		return
 	controlled_until = maxf(controlled_until, _now_seconds() + maxf(0.0, duration_seconds))
+	if _visual != null:
+		_visual.modulate = Color("55e6ef")
+		create_tween().tween_property(_visual, "modulate", Color.WHITE, maxf(0.15, duration_seconds))
 	control_applied.emit(maxf(0.0, duration_seconds))
 
 
@@ -102,11 +120,13 @@ func _run_archetype_ai(now: float) -> void:
 func _run_melee_enemy(now: float, offset: Vector2, distance: float) -> void:
 	if distance > 52.0:
 		ai_state = AiState.CHASING
+		_play_animation(&"move")
 		velocity = offset.normalized() * move_speed
 		return
 	velocity = Vector2.ZERO
 	if now >= attack_ready_at:
 		ai_state = AiState.TELEGRAPHING
+		_play_animation(&"attack")
 		var action := &"heavy_paper_strike" if archetype == Archetype.PAPER_PUPPET else &"soul_claw"
 		action_telegraphed.emit(action, Color("6c8ee8"))
 		interruptible_until = now + 0.45
@@ -124,6 +144,7 @@ func _run_lamp_wisp(now: float, offset: Vector2, distance: float) -> void:
 		velocity = Vector2.ZERO
 		if now >= attack_ready_at:
 			ai_state = AiState.TELEGRAPHING
+			_play_animation(&"attack")
 			action_telegraphed.emit(&"slow_lamp_projectile", Color("7da4ff"))
 			interruptible_until = now + 0.35
 			_spawn_lamp_projectile(offset)
@@ -166,6 +187,29 @@ func _show_telegraph(action_name: StringName, color: Color) -> void:
 	telegraph.name = "Telegraph_%s" % action_name
 	telegraph.show_telegraph(action_name, color)
 	add_child(telegraph)
+
+
+func _play_animation(animation_name: StringName) -> void:
+	if _animation_player != null and _animation_player.has_animation(animation_name):
+		if _animation_player.current_animation != animation_name:
+			_animation_player.play(animation_name)
+
+
+func _update_visual() -> void:
+	if _visual == null or _base_visual_region.size == Vector2.ZERO:
+		return
+	if target != null and is_instance_valid(target):
+		_visual.flip_h = target.global_position.x < global_position.x
+	var frame := 0
+	if ai_state == AiState.ATTACKING or ai_state == AiState.TELEGRAPHING:
+		frame = 1
+	elif ai_state == AiState.CONTROLLED:
+		frame = 2
+	elif ai_state == AiState.DEAD:
+		frame = 3
+	var region := _base_visual_region
+	region.position.x = _base_visual_region.position.x + _base_visual_region.size.x * frame
+	_visual.region_rect = region
 
 
 func _now_seconds() -> float:

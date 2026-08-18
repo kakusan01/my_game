@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/abilities/melee_q.tres" id="2_mq"]
@@ -7,18 +7,85 @@
 [ext_resource type="Resource" path="res://data/abilities/ranged_q.tres" id="5_rq"]
 [ext_resource type="Resource" path="res://data/abilities/ranged_e.tres" id="6_re"]
 [ext_resource type="Resource" path="res://data/abilities/ranged_r.tres" id="7_rr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/player_action_atlas.png" id="8_player_atlas"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/melee_hit_recovery.ogg" id="9_recovery"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/remote_energy_spend.ogg" id="10_remote"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cast.ogg" id="11_cast"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/control_confirm.ogg" id="12_control"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/dodge.ogg" id="13_dodge"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player"]
 radius = 14.0
 height = 42.0
 
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.0
+
+[sub_resource type="Animation" id="Animation_loop"]
+length = 0.65
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_action"]
+length = 0.28
+
+[sub_resource type="Animation" id="Animation_death"]
+length = 0.8
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_player"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"death": SubResource("Animation_death"),
+&"dodge": SubResource("Animation_action"),
+&"hit": SubResource("Animation_action"),
+&"idle": SubResource("Animation_loop"),
+&"jump": SubResource("Animation_loop"),
+&"melee_basic_attack": SubResource("Animation_action"),
+&"melee_e": SubResource("Animation_action"),
+&"melee_q": SubResource("Animation_action"),
+&"melee_r": SubResource("Animation_action"),
+&"ranged_basic_attack": SubResource("Animation_action"),
+&"ranged_e": SubResource("Animation_action"),
+&"ranged_q": SubResource("Animation_action"),
+&"ranged_r": SubResource("Animation_action"),
+&"run": SubResource("Animation_loop")
+}
+
 [node name="Player" type="CharacterBody2D"]
 script = ExtResource("1_player")
 abilities = [ExtResource("2_mq"), ExtResource("3_me"), ExtResource("4_mr"), ExtResource("5_rq"), ExtResource("6_re"), ExtResource("7_rr")]
 
-[node name="Body" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-14, -21, 14, -21, 18, 18, -18, 18)
-color = Color(0.55, 0.42, 0.78, 1)
+[node name="Visual" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -12)
+scale = Vector2(0.56, 0.56)
+texture = ExtResource("8_player_atlas")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 110)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_player")
+}
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CapsuleShape2D_player")
+
+[node name="RecoverySfx" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("9_recovery")
+bus = &"Sfx"
+
+[node name="RemoteSpendSfx" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("10_remote")
+bus = &"Sfx"
+
+[node name="CastSfx" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("11_cast")
+bus = &"Sfx"
+
+[node name="ControlSfx" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("12_control")
+bus = &"Sfx"
+
+[node name="DodgeSfx" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("13_dodge")
+bus = &"Sfx"

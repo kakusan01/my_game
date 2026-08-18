@@ -25,8 +25,17 @@ var _melee_hit_targets: Dictionary = {}
 var equipment_stats: Dictionary[StringName, float] = {}
 var _base_move_speed := 0.0
 var _base_basic_attack_damage := 0.0
+var _attack_visual_until := 0.0
+var _visual_row := 0
+var _visual_frame := 0
 
 @onready var _animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
+@onready var _visual: Sprite2D = get_node_or_null("Visual")
+@onready var _recovery_sfx: AudioStreamPlayer2D = get_node_or_null("RecoverySfx")
+@onready var _remote_sfx: AudioStreamPlayer2D = get_node_or_null("RemoteSpendSfx")
+@onready var _cast_sfx: AudioStreamPlayer2D = get_node_or_null("CastSfx")
+@onready var _control_sfx: AudioStreamPlayer2D = get_node_or_null("ControlSfx")
+@onready var _dodge_sfx: AudioStreamPlayer2D = get_node_or_null("DodgeSfx")
 
 
 func _ready() -> void:
@@ -67,6 +76,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("dodge"):
 			_start_dodge()
 	move_and_slide()
+	_update_visual()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -90,6 +100,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _start_dodge() -> void:
 	_dodge_remaining = dodge_duration
 	invulnerable = true
+	if _dodge_sfx != null:
+		_dodge_sfx.play()
+	if _animation_player != null and _animation_player.has_animation(&"dodge"):
+		_animation_player.play(&"dodge")
 
 
 func _start_basic_attack() -> void:
@@ -99,6 +113,7 @@ func _start_basic_attack() -> void:
 		_spawn_melee_hitbox("MeleeBasicSwing", basic_attack_damage, true)
 	if _animation_player != null and _animation_player.has_animation(current_attack_animation):
 		_animation_player.play(current_attack_animation)
+	_attack_visual_until = _now_seconds() + 0.28
 	basic_attack_started.emit(current_attack_animation)
 
 
@@ -110,6 +125,7 @@ func _cast_skill(slot: int) -> void:
 	if not combat_state.try_cast(ability, _now_seconds()):
 		return
 	_spawn_skill_effect(ability)
+	_play_ability_feedback(ability)
 	ability_cast.emit(ability)
 
 
@@ -118,6 +134,8 @@ func on_melee_hit(target: Object) -> void:
 		return
 	_melee_hit_targets[target] = true
 	combat_state.on_melee_effective_hit(_now_seconds())
+	if _recovery_sfx != null:
+		_recovery_sfx.play()
 
 
 func _abilities_for_current_form() -> Array[AbilityData]:
@@ -147,6 +165,64 @@ func _spawn_skill_effect(ability: AbilityData) -> void:
 		add_child(projectile)
 	else:
 		_spawn_melee_hitbox("%sHitbox" % ability.id, damage, true, ability.control_seconds, ability.can_interrupt)
+
+
+func _play_ability_feedback(ability: AbilityData) -> void:
+	var animation_name := _animation_name_for_ability(ability)
+	if _animation_player != null and _animation_player.has_animation(animation_name):
+		_animation_player.play(animation_name)
+	_attack_visual_until = _now_seconds() + 0.36
+	if ability.form == AbilityData.Form.RANGED and _remote_sfx != null:
+		_remote_sfx.play()
+	elif _cast_sfx != null:
+		_cast_sfx.play()
+	if ability.control_seconds > 0.0 and _control_sfx != null:
+		_control_sfx.play()
+
+
+func _animation_name_for_ability(ability: AbilityData) -> StringName:
+	var prefix := "ranged" if ability.form == AbilityData.Form.RANGED else "melee"
+	var slot := "q"
+	if ability.id == &"镇势" or ability.id == &"缚灵符":
+		slot = "e"
+	elif ability.id == &"断契式" or ability.id == &"雷火印":
+		slot = "r"
+	return StringName("%s_%s" % [prefix, slot])
+
+
+func _update_visual() -> void:
+	if _visual == null:
+		return
+	_visual.flip_h = _facing < 0.0
+	var row := 0
+	var row_y := 0.0
+	var frame_count := 4
+	var speed := 4.0
+	if _now_seconds() < _attack_visual_until:
+		row = 5 if combat_state.form == AbilityData.Form.MELEE else 8
+		row_y = 530.0 if combat_state.form == AbilityData.Form.MELEE else 850.0
+		frame_count = 4
+		speed = 12.0
+	elif _dodge_remaining > 0.0:
+		row = 3
+		row_y = 315.0
+		frame_count = 4
+		speed = 15.0
+	elif not is_on_floor():
+		row = 2
+		row_y = 210.0
+		frame_count = 2
+		speed = 5.0
+	elif absf(velocity.x) > 10.0:
+		row = 1
+		row_y = 105.0
+		frame_count = 6
+		speed = 10.0
+	var frame := int(_now_seconds() * speed) % frame_count
+	if row != _visual_row or frame != _visual_frame:
+		_visual_row = row
+		_visual_frame = frame
+		_visual.region_rect = Rect2(frame * 100.0, row_y, 100.0, 110.0)
 
 
 func _spawn_melee_hitbox(
