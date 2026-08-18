@@ -27,6 +27,8 @@ The script validates the executable, project file, and Web preset. It resolves a
 
 `build/web/` is generated and ignored by Git. Do not commit it unless a separate release-artifact workflow explicitly requires that.
 
+The export bundles `assets/fonts/NotoSansCJKsc-Regular.subset.otf` as the global Godot UI font. It is a project-glyph subset of Noto Sans CJK SC Regular under the SIL Open Font License 1.1; source hashes and regeneration notes are in `assets/fonts/README.md` and the license is in `assets/fonts/OFL.txt`.
+
 ## Serve locally
 
 Do not open `index.html` with a `file://` URL. Browsers restrict the WebAssembly, pack-file, persistence, and clipboard behavior used by the export.
@@ -69,11 +71,21 @@ $env:ZHENQI_WEB_URL = "http://127.0.0.1:8765/index.html"
 python tests/test_web_release.py
 ```
 
-To use a Playwright-managed Chromium instead, install it with `python -m playwright install chromium` and set `ZHENQI_BROWSER_CHANNEL` to an empty value. The test checks launch, HTTP/assets, console and page errors, IndexedDB persistence across reload, and save export/import.
+To use a Playwright-managed Chromium instead, install it with `python -m playwright install chromium` and set `ZHENQI_BROWSER_CHANNEL` to an empty value. The test checks launch, requires 2xx responses for every document/subresource with browser cache disabled, rejects console/page/network errors, dispatches the gameplay controls, exercises seal/altar/equip UI, verifies IndexedDB persistence across reload, and round-trips save export/import.
+
+Optionally capture every gameplay/UI checkpoint:
+
+```powershell
+$env:ZHENQI_EVIDENCE_DIR = ".artifacts\web-playtest"
+python tests/test_web_release.py
+```
+
+The captures are automated evidence from a headless browser, not a human manual playtest.
 
 ## Troubleshooting
 
 - `Cannot export project with preset "Web"`: confirm `export_presets.cfg` exists and the working tree is complete.
 - `web_nothreads_release.zip` missing: install the exact 4.7.1-stable export templates; templates from another engine version are not compatible.
 - Save is absent after changing URL: return to the original scheme/host/port or import a previously exported JSON backup.
+- New Chinese text renders as a missing glyph: regenerate the font subset as described in `assets/fonts/README.md`, then rerun the Godot and Web checks.
 - Audio does not start immediately: Chromium requires a click or key press before it allows an AudioContext to resume.
