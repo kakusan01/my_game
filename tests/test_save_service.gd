@@ -79,6 +79,15 @@ func _test_strict_import_rejects_invalid_values_without_a_save(t) -> void:
 
 func _test_missing_and_malformed_files_are_distinct_from_loaded_saves(t) -> void:
 	var service := _test_service()
+	var warnings: Array[String] = []
+	service.persisted_load_warning.connect(func(message: String): warnings.append(message))
+	_delete_test_file(service.save_path)
+	t.assert_equal(service.try_load_game()[&"status"], SaveServiceScript.LoadStatus.NO_SAVE, "missing file does not become a fresh loaded save")
+	var file := FileAccess.open(service.save_path, FileAccess.WRITE)
+	file.store_string("not json")
+	file.close()
+	t.assert_equal(service.try_load_game()[&"status"], SaveServiceScript.LoadStatus.INVALID, "malformed file is distinguishable from no save")
+	t.assert_equal(warnings.size(), 1, "invalid persisted save emits an interceptable warning")
 	_delete_test_file(service.save_path)
 
 
@@ -104,12 +113,6 @@ func _test_restore_preserves_active_session_until_a_valid_save_loads(t) -> void:
 	service.save_game(_save_with_equipment())
 	panel.restore_saved_game()
 	t.assert_equal(state.save.level, 6, "valid startup/manual save replaces active session")
-	_delete_test_file(service.save_path)
-	t.assert_equal(service.try_load_game()[&"status"], SaveServiceScript.LoadStatus.NO_SAVE, "missing file does not become a fresh loaded save")
-	var file := FileAccess.open(service.save_path, FileAccess.WRITE)
-	file.store_string("not json")
-	file.close()
-	t.assert_equal(service.try_load_game()[&"status"], SaveServiceScript.LoadStatus.INVALID, "malformed file is distinguishable from no save")
 	_delete_test_file(service.save_path)
 
 

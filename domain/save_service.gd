@@ -15,6 +15,8 @@ const MATERIAL_IDS: Array[StringName] = [&"red_yan_core"]
 
 enum LoadStatus { LOADED, NO_SAVE, UNREADABLE, INVALID }
 
+signal persisted_load_warning(message: String)
+
 var save_path := SAVE_PATH
 
 
@@ -41,7 +43,12 @@ func try_load_game() -> Dictionary:
 		return _result(LoadStatus.UNREADABLE, null, "Saved game could not be read.")
 	var text := file.get_as_text()
 	file.close()
-	return try_import_json(text)
+	var result: Dictionary = try_import_json(text)
+	if result[&"status"] == LoadStatus.INVALID:
+		var message: String = "Saved game is invalid and was not applied: %s" % result[&"message"]
+		push_warning(message)
+		persisted_load_warning.emit(message)
+	return result
 
 
 func export_json(save: GameSave) -> String:
