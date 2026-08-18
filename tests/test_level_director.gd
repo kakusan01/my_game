@@ -9,7 +9,9 @@ const LootServiceScript = preload("res://domain/loot_service.gd")
 
 func run(t) -> void:
 	_test_seals_and_checkpoint(t)
+	_test_save_backed_seals_and_scene_sync(t)
 	_test_death_resets_encounters_but_not_progress(t)
+	_test_common_enemy_loot(t)
 	_test_boss_completion_grants_rewards(t)
 
 
@@ -20,6 +22,24 @@ func _test_seals_and_checkpoint(t) -> void:
 	director.set_checkpoint(&"corridor_altar", Vector2(640, 320))
 	t.assert_equal(director.respawn_checkpoint_id(), &"corridor_altar", "death returns to latest altar")
 	t.assert_equal(director.respawn_position(), Vector2(640, 320), "altar position is used for respawn")
+
+
+func _test_save_backed_seals_and_scene_sync(t) -> void:
+	var save = GameSaveScript.new()
+	var first_director = LevelDirectorScript.new()
+	first_director.bind_save(save)
+	var seal = StaticBody2D.new()
+	seal.collision_layer = 1
+	first_director.register_seal(&"gate_seal", seal)
+	first_director.cleanse_seal(&"gate_seal")
+	t.assert_true(save.seals.has(&"gate_seal"), "cleansed level seal is saved")
+	t.assert_true(not seal.visible, "cleansed seal is hidden in the scene")
+	t.assert_equal(seal.collision_layer, 0, "cleansed seal no longer blocks traversal")
+
+	var restored_director = LevelDirectorScript.new()
+	restored_director.bind_save(save)
+	t.assert_true(restored_director.is_seal_cleansed(&"gate_seal"), "new director restores level seals from save")
+	seal.free()
 
 
 func _test_death_resets_encounters_but_not_progress(t) -> void:
@@ -38,6 +58,18 @@ func _test_death_resets_encounters_but_not_progress(t) -> void:
 	t.assert_equal(save.experience, 75, "death preserves experience")
 	t.assert_equal(save.materials[&"red_yan_core"], 1, "death preserves materials")
 	t.assert_true(save.seals.has(&"growth_seal"), "death preserves progression seals")
+
+
+func _test_common_enemy_loot(t) -> void:
+	var white_item = ItemDataScript.new()
+	white_item.id = &"common_robes"
+	white_item.slot = ItemDataScript.Slot.ARMOR
+	white_item.rarity = ItemDataScript.Rarity.WHITE
+	var director = LevelDirectorScript.new()
+	director.bind_save(GameSaveScript.new())
+	director.configure_loot(LootServiceScript.new([white_item]), FixedRandomSourceScript.new([0.0, 0.0]))
+	director.on_enemy_died(&"wisp_01", false)
+	t.assert_true(director.save.owned_item_ids.has(&"common_robes"), "common enemy rolls and grants white loot")
 
 
 func _test_boss_completion_grants_rewards(t) -> void:

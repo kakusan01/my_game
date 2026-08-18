@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://systems/level_director.gd" id="1_director"]
 [ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2_player"]
@@ -12,6 +12,9 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(3120, 80)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_seal"]
+radius = 30.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.055, 0.04, 0.12, 0.94)
@@ -106,13 +109,27 @@ theme_override_colors/font_color = Color(1, 0.44, 0.48, 1)
 theme_override_font_sizes/font_size = 26
 text = "残月正殿\n赤魇"
 
-[node name="SealOne" type="Polygon2D" parent="."]
+[node name="SealOne" type="StaticBody2D" parent="." groups=["level_seal"]]
 position = Vector2(700, 380)
+collision_layer = 1
+metadata/seal_id = &"gate_seal"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SealOne"]
+shape = SubResource("CircleShape2D_seal")
+
+[node name="Glyph" type="Polygon2D" parent="SealOne"]
 polygon = PackedVector2Array(-24, 0, 0, -24, 24, 0, 0, 24)
 color = Color(0.98, 0.36, 0.3, 1)
 
-[node name="SealTwo" type="Polygon2D" parent="."]
+[node name="SealTwo" type="StaticBody2D" parent="." groups=["level_seal"]]
 position = Vector2(1750, 380)
+collision_layer = 1
+metadata/seal_id = &"moon_seal"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SealTwo"]
+shape = SubResource("CircleShape2D_seal")
+
+[node name="Glyph" type="Polygon2D" parent="SealTwo"]
 polygon = PackedVector2Array(-24, 0, 0, -24, 24, 0, 0, 24)
 color = Color(0.98, 0.36, 0.3, 1)
 

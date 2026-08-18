@@ -19,6 +19,7 @@ var _experience_service = ExperienceServiceScript.new()
 var _loot_service: LootService
 var _rng: RandomSource = RandomSourceScript.new()
 var _cleansed_seals: Dictionary[StringName, bool] = {}
+var _seal_nodes: Dictionary[StringName, Node] = {}
 var _registered_enemy_ids: Dictionary[StringName, bool] = {}
 var _defeated_enemy_ids: Dictionary[StringName, bool] = {}
 var _enemies: Dictionary[StringName, Enemy] = {}
@@ -44,10 +45,15 @@ func _ready() -> void:
 			var player := get_node_or_null("../Player") as Node2D
 			if player != null:
 				node.set_target(player)
+	for node in get_tree().get_nodes_in_group(&"level_seal"):
+		register_seal(StringName(node.get_meta(&"seal_id", &"")), node)
 
 
 func bind_save(next_save: GameSave) -> void:
 	save = next_save
+	for seal_id in save.seals:
+		_cleansed_seals[seal_id] = true
+	_sync_registered_seals()
 
 
 func configure_loot(next_loot_service: LootService, next_rng: RandomSource) -> void:
@@ -59,11 +65,21 @@ func cleanse_seal(seal_id: StringName) -> void:
 	if seal_id == &"" or _cleansed_seals.has(seal_id):
 		return
 	_cleansed_seals[seal_id] = true
+	if save != null and not save.seals.has(seal_id):
+		save.seals.append(seal_id)
+	_sync_seal_node(seal_id)
 	seal_cleansed.emit(seal_id)
 
 
 func is_seal_cleansed(seal_id: StringName) -> bool:
 	return _cleansed_seals.has(seal_id)
+
+
+func register_seal(seal_id: StringName, seal_node: Node) -> void:
+	if seal_id == &"" or seal_node == null:
+		return
+	_seal_nodes[seal_id] = seal_node
+	_sync_seal_node(seal_id)
 
 
 func set_checkpoint(checkpoint_id: StringName, position := Vector2.ZERO) -> void:
@@ -105,6 +121,8 @@ func on_enemy_died(enemy_id: StringName, is_boss: bool) -> void:
 	mark_enemy_defeated(enemy_id)
 	if save != null:
 		_experience_service.grant(save, boss_experience if is_boss else common_experience)
+		if not is_boss and _loot_service != null:
+			_grant_items(_loot_service.roll_common(_rng))
 	if is_boss and enemy_id == &"red_yan":
 		_complete_chapter()
 
@@ -134,14 +152,38 @@ func _complete_chapter() -> void:
 		var rewards := _loot_service.roll_boss(&"red_yan", 1, _rng)
 		for material_id in rewards[&"materials"]:
 			save.materials[material_id] = save.materials.get(material_id, 0) + rewards[&"materials"][material_id]
-		for item in rewards[&"items"]:
-			if item != null and not save.owned_item_ids.has(item.id):
-				save.owned_item_ids.append(item.id)
-				loot_revealed.emit(item.id)
+		_grant_items(rewards[&"items"])
 	chapter_completed.emit()
 	var epilogue := get_node_or_null("../CanvasLayer/EpiloguePanel") as Control
 	if epilogue != null:
 		epilogue.visible = true
+
+
+func _grant_items(items: Array[ItemData]) -> void:
+	if save == null:
+		return
+	for item in items:
+		if item != null and not save.owned_item_ids.has(item.id):
+			save.owned_item_ids.append(item.id)
+			loot_revealed.emit(item.id)
+
+
+func _sync_registered_seals() -> void:
+	for seal_id in _seal_nodes:
+		_sync_seal_node(seal_id)
+
+
+func _sync_seal_node(seal_id: StringName) -> void:
+	if not _cleansed_seals.has(seal_id) or not _seal_nodes.has(seal_id):
+		return
+	var seal_node := _seal_nodes[seal_id]
+	if not is_instance_valid(seal_node):
+		return
+	seal_node.visible = false
+	seal_node.process_mode = Node.PROCESS_MODE_DISABLED
+	if seal_node is CollisionObject2D:
+		seal_node.collision_layer = 0
+		seal_node.collision_mask = 0
 
 
 func _load_item_catalog() -> Array[ItemData]:
