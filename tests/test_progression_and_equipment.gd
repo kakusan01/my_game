@@ -12,6 +12,7 @@ const LevelDirectorScript = preload("res://systems/level_director.gd")
 func run(t) -> void:
     _test_progression(t)
     _test_invalid_seal_selection_does_not_advance_queue(t)
+    _test_switching_saves_replaces_active_seal_offers(t)
     _test_equipment_sets(t)
     _test_crafting(t)
 
@@ -86,6 +87,34 @@ func _test_invalid_seal_selection_does_not_advance_queue(t) -> void:
     t.assert_equal(surfaced.size(), 2, "valid active ID advances the queue")
     director.on_seal_selected(surfaced[0][0])
     t.assert_equal(surfaced.size(), 2, "duplicate ID does not advance the queue")
+
+
+func _test_switching_saves_replaces_active_seal_offers(t) -> void:
+    var director := LevelDirectorScript.new()
+    var old_save := GameSaveScript.new()
+    var surfaced: Array[Array] = []
+    director.seal_offers_available.connect(func(offers): surfaced.append(offers.duplicate()))
+    director.bind_save(old_save)
+    director.grant_experience(200)
+    var stale_offer_id: StringName = surfaced[0][0]
+
+    var new_save := GameSaveScript.new()
+    var new_batch: Array[StringName] = [
+        &"dodge_invulnerability",
+        &"potion_heal_speed",
+        &"melee_finisher_damage",
+    ]
+    new_save.pending_seal_offers.append(new_batch.duplicate())
+    director.bind_save(new_save)
+
+    t.assert_equal(surfaced.size(), 2, "binding a save surfaces its current pending seal batch")
+    t.assert_equal(surfaced.back(), new_batch, "the newly bound save surfaces its own pending choices")
+    t.assert_equal(new_save.pending_seal_offers.size(), 0, "surfaced choices leave the new save pending queue")
+    director.on_seal_selected(stale_offer_id)
+    t.assert_true(not new_save.seals.has(stale_offer_id), "an offer from the previous save cannot be persisted")
+    director.on_seal_selected(new_batch[0])
+    t.assert_true(new_save.seals.has(new_batch[0]), "the newly surfaced save choice remains selectable")
+    t.assert_equal(old_save.seals.size(), 0, "switching saves never mutates the previous save")
 
 
 func _test_equipment_sets(t) -> void:

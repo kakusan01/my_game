@@ -52,10 +52,13 @@ func _ready() -> void:
 
 
 func bind_save(next_save: GameSave) -> void:
+	if save != next_save:
+		_active_seal_offers.clear()
 	save = next_save
 	for seal_id in save.seals:
 		_cleansed_seals[seal_id] = true
 	_sync_registered_seals()
+	_present_next_seal_offers()
 
 
 func configure_loot(next_loot_service: LootService, next_rng: RandomSource) -> void:
