@@ -121,16 +121,31 @@ func is_enemy_defeated(enemy_id: StringName) -> bool:
 func on_enemy_died(enemy_id: StringName, is_boss: bool) -> void:
 	mark_enemy_defeated(enemy_id)
 	if save != null:
-		var offers := _experience_service.grant(save, boss_experience if is_boss else common_experience)
-		var game_state := _game_state()
-		if game_state != null:
-			game_state.set_save(save)
-		if not offers.is_empty():
-			seal_offers_available.emit(offers)
+		grant_experience(boss_experience if is_boss else common_experience)
 		if not is_boss and _loot_service != null:
 			_grant_items(_loot_service.roll_common(_rng))
 	if is_boss and enemy_id == &"red_yan":
 		_complete_chapter()
+
+
+func grant_experience(amount: int) -> void:
+	if save == null:
+		return
+	_experience_service.grant(save, amount)
+	var game_state := _game_state()
+	if game_state != null:
+		game_state.set_save(save)
+	_present_next_seal_offers()
+
+
+func on_seal_selected(_seal_id: StringName) -> void:
+	_present_next_seal_offers()
+
+
+func _present_next_seal_offers() -> void:
+	var offers := _experience_service.surface_next_offers(save)
+	if not offers.is_empty():
+		seal_offers_available.emit(offers)
 
 
 func handle_player_death() -> void:

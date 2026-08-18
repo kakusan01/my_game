@@ -11,6 +11,8 @@ var cooldown_labels := PackedStringArray()
 var ability_disabled := PackedByteArray()
 var energy_bar_visible := false
 var energy_segments := PackedByteArray()
+var equipment_stats: Dictionary[StringName, float] = {}
+var applied_stats_text := ""
 
 var _abilities: Array[AbilityData] = [
 	preload("res://data/abilities/melee_q.tres"),
@@ -24,11 +26,18 @@ var _combat_state: PlayerCombatState
 
 @onready var _form_label: Label = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/FormLabel")
 @onready var _energy_bar: HBoxContainer = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/EnergyBar")
+@onready var _equipment_label: Label = get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/EquipmentStats")
 @onready var _ability_labels: Array[Label] = [
 	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/Q"),
 	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/E"),
 	get_node_or_null("MarginContainer/PanelContainer/VBoxContainer/Abilities/R"),
 ]
+
+
+func _ready() -> void:
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state != null:
+		bind_game_state(game_state)
 
 
 func bind_combat_state(state: PlayerCombatState) -> void:
@@ -38,6 +47,24 @@ func bind_combat_state(state: PlayerCombatState) -> void:
 	current_form = state.form
 	state.form_changed.connect(_on_form_changed)
 	_refresh()
+
+
+func bind_game_state(state: Node) -> void:
+	if state == null:
+		return
+	if not state.is_connected("equipment_stats_changed", _on_equipment_stats_changed):
+		state.connect("equipment_stats_changed", _on_equipment_stats_changed)
+	_on_equipment_stats_changed(state.get("equipment_stats") as Dictionary)
+
+
+func _on_equipment_stats_changed(stats: Dictionary) -> void:
+	equipment_stats = stats.duplicate()
+	var lines: Array[String] = []
+	for stat_id in equipment_stats:
+		lines.append("%s +%s" % [stat_id, equipment_stats[stat_id]])
+	applied_stats_text = "装备加成：" + ("、".join(lines) if not lines.is_empty() else "无")
+	if _equipment_label != null:
+		_equipment_label.text = applied_stats_text
 
 
 func set_abilities(abilities: Array[AbilityData]) -> void:

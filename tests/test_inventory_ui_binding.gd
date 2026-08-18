@@ -7,6 +7,7 @@ const LevelUpPanelScript = preload("res://ui/level_up_panel.gd")
 const ExperienceServiceScript = preload("res://systems/experience_service.gd")
 const GameStateScript = preload("res://autoload/game_state.gd")
 const PlayerScript = preload("res://actors/player/player.gd")
+const HudScript = preload("res://ui/hud.gd")
 
 
 func run(t) -> void:
@@ -66,8 +67,17 @@ func _test_interactive_seal_choices(t, save: GameSave) -> void:
 
 func _test_gameplay_stat_propagation(t, save: GameSave) -> void:
 	var state := GameStateScript.new()
+	var hud := HudScript.new()
+	hud.bind_game_state(state)
 	state.set_save(save)
+	var inventory := InventoryPanelScript.new()
+	inventory.bind_game_state(state)
+	inventory.refresh(save)
+	inventory.unequip_item(&"melee_weapon")
+	t.assert_true(not hud.applied_stats_text.contains("attack"), "HUD updates immediately after unequip through GameState signal")
+	inventory.equip_item(&"melee_weapon", &"residual_blade")
 	t.assert_equal(state.equipment_stats.get(&"attack", 0.0), 12.0, "GameState publishes equipped attack stats")
+	t.assert_true(hud.applied_stats_text.contains("attack +12"), "HUD updates immediately after equip through GameState signal")
 	var player := PlayerScript.new()
 	player.apply_equipment_stats(state.equipment_stats)
 	t.assert_equal(player.basic_attack_damage, 22.0, "player attack refreshes immediately from published equipment stats")

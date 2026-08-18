@@ -6,6 +6,7 @@ const RecipeDataScript = preload("res://domain/recipe_data.gd")
 const SetDefinitionDataScript = preload("res://domain/set_definition_data.gd")
 const EquipmentServiceScript = preload("res://domain/equipment_service.gd")
 const ExperienceServiceScript = preload("res://systems/experience_service.gd")
+const LevelDirectorScript = preload("res://systems/level_director.gd")
 
 
 func run(t) -> void:
@@ -40,6 +41,33 @@ func _test_progression(t) -> void:
 
     service.grant(save, 10000)
     t.assert_equal(save.level, 10, "experience cannot exceed the chapter level cap")
+    _test_crossed_milestone_queue(t)
+
+
+func _test_crossed_milestone_queue(t) -> void:
+    var director := LevelDirectorScript.new()
+    var save := GameSaveScript.new()
+    var surfaced: Array[Array] = []
+    director.seal_offers_available.connect(func(offers): surfaced.append(offers))
+    director.bind_save(save)
+    director.grant_experience(800)
+    t.assert_equal(save.level, 9, "large experience grant crosses all seal milestones")
+    t.assert_equal(surfaced.size(), 1, "only the first crossed milestone is surfaced initially")
+    t.assert_equal(surfaced[0].size(), 3, "first surfaced milestone has three choices")
+    t.assert_equal(save.pending_seal_offers.size(), 2, "later milestone offers remain queued")
+    t.assert_equal(save.seals.size(), 0, "offers are not persisted as selected before a choice")
+    save.seals.append(surfaced[0][0])
+    director.on_seal_selected(surfaced[0][0])
+    t.assert_equal(surfaced.size(), 2, "second milestone surfaces after selecting the first")
+    t.assert_equal(save.pending_seal_offers.size(), 1, "one pending milestone remains after advancing")
+    for seal_id in surfaced[1]:
+        t.assert_true(not surfaced[0].has(seal_id), "queued milestone never repeats a surfaced offer")
+    save.seals.append(surfaced[1][0])
+    director.on_seal_selected(surfaced[1][0])
+    t.assert_equal(surfaced.size(), 3, "third milestone surfaces after selecting the second")
+    t.assert_equal(save.pending_seal_offers.size(), 0, "all crossed milestones are eventually presented in order")
+    for seal_id in surfaced[2]:
+        t.assert_true(not surfaced[0].has(seal_id) and not surfaced[1].has(seal_id), "third milestone has no duplicate offers")
 
 
 func _test_equipment_sets(t) -> void:

@@ -29,6 +29,7 @@ var equipment_text: Dictionary[StringName, String] = {}
 var calculated_stats: Dictionary[StringName, float] = {}
 var _save: GameSave
 var _equipment_service := EquipmentServiceScript.new()
+var _game_state_override: Node
 
 
 func _ready() -> void:
@@ -64,6 +65,12 @@ func refresh(save: GameSave) -> void:
 	calculated_stats = _equipment_service.calculate(equipped_items)
 	set_effect_text = _set_effects_to_text(equipped_items)
 	_update_view()
+
+
+func bind_game_state(state: Node) -> void:
+	_game_state_override = state
+	if state != null and not state.is_connected("save_changed", _on_save_changed):
+		state.connect("save_changed", _on_save_changed)
 
 
 func equip_item(slot_id: StringName, item_id: StringName) -> bool:
@@ -103,6 +110,8 @@ func _on_save_changed() -> void:
 
 
 func _game_state() -> Node:
+	if _game_state_override != null:
+		return _game_state_override
 	if not is_inside_tree():
 		return null
 	return get_node_or_null("/root/GameState")

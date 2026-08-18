@@ -207,3 +207,4 @@ vertical_alignment = 1
 [connection signal="pressed" from="CanvasLayer/FlowPanel/Margin/Actions/Death" to="Director" method="handle_player_death"]
 [connection signal="respawn_requested" from="Director" to="Player" method="set_global_position"]
 [connection signal="seal_offers_available" from="Director" to="CanvasLayer/LevelUpPanel" method="present_from_game_state"]
+[connection signal="seal_selected" from="CanvasLayer/LevelUpPanel" to="Director" method="on_seal_selected"]
