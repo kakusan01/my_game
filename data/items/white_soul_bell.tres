@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://domain/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"white_soul_bell"
+slot = 3
+rarity = 0
+stats = {&"control_duration": 0.05}
+acquisition = 0

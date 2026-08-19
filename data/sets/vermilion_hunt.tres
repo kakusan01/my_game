@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SetDefinitionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://domain/set_definition_data.gd" id="1_set"]
+
+[resource]
+script = ExtResource("1_set")
+set_id = &"vermilion_hunt"
+threshold_effects = {2: {&"crit_chance": 0.08}, 3: {&"controlled_target_crit_damage": 0.2}, 5: {&"ranged_hit_finisher_crit_proc_chance": 0.2, &"next_melee_finisher_guaranteed_crit": 1.0, &"ranged_hit_finisher_crit_proc_cooldown_seconds": 1.0}}

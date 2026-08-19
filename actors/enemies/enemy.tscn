@@ -1,0 +1,55 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_roster_atlas.png" id="2_enemy_atlas"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit.ogg" id="3_hit"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
+radius = 18.0
+
+[sub_resource type="Animation" id="Animation_enemy_reset"]
+length = 0.0
+
+[sub_resource type="Animation" id="Animation_enemy_loop"]
+length = 0.6
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_enemy_action"]
+length = 0.35
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_enemy"]
+_data = {
+&"RESET": SubResource("Animation_enemy_reset"),
+&"attack": SubResource("Animation_enemy_action"),
+&"death": SubResource("Animation_enemy_action"),
+&"hit": SubResource("Animation_enemy_action"),
+&"idle": SubResource("Animation_enemy_loop"),
+&"move": SubResource("Animation_enemy_loop")
+}
+
+[node name="Enemy" type="CharacterBody2D"]
+script = ExtResource("1_enemy")
+
+[node name="Visual" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -12)
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("2_enemy_atlas")
+region_enabled = true
+region_rect = Rect2(0, 0, 256, 170)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_enemy")
+}
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CircleShape2D_enemy")
+
+[node name="HitSfx" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("3_hit")
+bus = &"Sfx"

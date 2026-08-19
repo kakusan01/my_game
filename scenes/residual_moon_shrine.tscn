@@ -1,0 +1,386 @@
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://systems/level_director.gd" id="1_director"]
+[ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://actors/enemies/wandering_soul.tscn" id="3_soul"]
+[ext_resource type="PackedScene" path="res://actors/enemies/paper_puppet.tscn" id="4_puppet"]
+[ext_resource type="PackedScene" path="res://actors/enemies/lamp_wisp.tscn" id="5_wisp"]
+[ext_resource type="PackedScene" path="res://actors/enemies/rift_contract_attendant.tscn" id="6_elite"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss_red_yan.tscn" id="7_boss"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoint_shrine.tscn" id="8_altar"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="9_hud"]
+[ext_resource type="PackedScene" path="res://ui/inventory_panel.tscn" id="10_inventory"]
+[ext_resource type="PackedScene" path="res://ui/altar_panel.tscn" id="11_altar_panel"]
+[ext_resource type="PackedScene" path="res://ui/level_up_panel.tscn" id="12_level_up"]
+[ext_resource type="PackedScene" path="res://ui/save_panel.tscn" id="13_save_panel"]
+[ext_resource type="Script" path="res://systems/presentation_director.gd" id="14_presentation"]
+[ext_resource type="Texture2D" path="res://assets/tiles/residual_moon_tileset.png" id="15_tiles"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/residual_moon_exploration.ogg" id="16_explore"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/residual_moon_boss.ogg" id="17_boss_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/residual_moon_phase_three.ogg" id="18_phase_three"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/seal.ogg" id="19_seal_sfx"]
+[ext_resource type="Script" path="res://systems/level_interaction.gd" id="20_interaction"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(3120, 80)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_seal"]
+radius = 30.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
+size = Vector2(34, 220)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.055, 0.04, 0.12, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.36, 0.9, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="ResidualMoonShrine" type="Node2D"]
+
+[node name="Backdrop" type="Polygon2D" parent="."]
+z_index = -10
+polygon = PackedVector2Array(-1000, -100, 7400, -100, 7400, 560, -1000, 560)
+color = Color(0.045, 0.03, 0.12, 1)
+
+[node name="ShrineArt" type="Node2D" parent="."]
+z_index = -7
+
+[node name="GateWindow" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(360, 290)
+scale = Vector2(1.35, 1.35)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 784, 314, 157)
+
+[node name="BrokenGate" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(2550, 330)
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(157, 470, 314, 157)
+
+[node name="MoonAltar" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(3600, 352)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 627, 314, 157)
+
+[node name="HallWindow" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(5700, 292)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 784, 314, 157)
+
+[node name="BossGlyph" type="Sprite2D" parent="ShrineArt"]
+texture_filter = 1
+position = Vector2(6800, 430)
+scale = Vector2(1.35, 0.55)
+texture = ExtResource("15_tiles")
+region_enabled = true
+region_rect = Rect2(0, 1098, 157, 157)
+modulate = Color(0.72, 0.46, 0.92, 0.65)
+
+[node name="MoonRoad" type="Polygon2D" parent="."]
+z_index = -6
+polygon = PackedVector2Array(-1000, 470, 7400, 470, 7400, 530, -1000, 530)
+color = Color(0.14, 0.1, 0.28, 1)
+
+[node name="RegionOneGlow" type="Polygon2D" parent="."]
+z_index = -9
+polygon = PackedVector2Array(-1000, 0, 2200, 0, 2200, 470, -1000, 470)
+color = Color(0.11, 0.08, 0.27, 1)
+
+[node name="RegionTwoGlow" type="Polygon2D" parent="."]
+z_index = -9
+polygon = PackedVector2Array(2200, 0, 4800, 0, 4800, 470, 2200, 470)
+color = Color(0.15, 0.09, 0.31, 1)
+
+[node name="RegionThreeGlow" type="Polygon2D" parent="."]
+z_index = -9
+polygon = PackedVector2Array(4800, 0, 7400, 0, 7400, 470, 4800, 470)
+color = Color(0.22, 0.06, 0.19, 1)
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(3600, 530)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_floor")
+scale = Vector2(2.35, 1)
+
+[node name="Director" type="Node" parent="."]
+script = ExtResource("1_director")
+default_respawn_position = Vector2(96, 424)
+
+[node name="Presentation" type="Node" parent="."]
+script = ExtResource("14_presentation")
+
+[node name="Exploration" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("16_explore")
+volume_db = -4.0
+bus = &"Music"
+
+[node name="Boss" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("17_boss_music")
+volume_db = -36.0
+bus = &"Music"
+
+[node name="PhaseThree" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("18_phase_three")
+volume_db = -30.0
+bus = &"Music"
+
+[node name="Seal" type="AudioStreamPlayer" parent="Presentation"]
+stream = ExtResource("19_seal_sfx")
+bus = &"Ui"
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(96, 424)
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+position_smoothing_enabled = true
+position_smoothing_speed = 5.0
+
+[node name="WanderingSoul01" parent="." groups=["level_enemy"] instance=ExtResource("3_soul")]
+enemy_id = &"soul_01"
+position = Vector2(460, 424)
+metadata/encounter_id = &"wave_one"
+
+[node name="PaperPuppet01" parent="." groups=["level_enemy"] instance=ExtResource("4_puppet")]
+enemy_id = &"puppet_01"
+position = Vector2(800, 424)
+metadata/encounter_id = &"wave_one"
+
+[node name="LampWisp01" parent="." groups=["level_enemy"] instance=ExtResource("5_wisp")]
+enemy_id = &"wisp_01"
+position = Vector2(1120, 390)
+metadata/encounter_id = &"wave_one"
+
+[node name="WanderingSoul04" parent="." groups=["level_enemy"] instance=ExtResource("3_soul")]
+enemy_id = &"soul_04"
+position = Vector2(980, 424)
+metadata/encounter_id = &"wave_one"
+
+[node name="WanderingSoul02" parent="." groups=["level_enemy"] instance=ExtResource("3_soul")]
+enemy_id = &"soul_02"
+position = Vector2(1850, 424)
+metadata/encounter_id = &"wave_two"
+
+[node name="PaperPuppet02" parent="." groups=["level_enemy"] instance=ExtResource("4_puppet")]
+enemy_id = &"puppet_02"
+position = Vector2(2180, 424)
+metadata/encounter_id = &"wave_two"
+
+[node name="LampWisp02" parent="." groups=["level_enemy"] instance=ExtResource("5_wisp")]
+enemy_id = &"wisp_02"
+position = Vector2(2480, 380)
+metadata/encounter_id = &"wave_two"
+
+[node name="LampWisp04" parent="." groups=["level_enemy"] instance=ExtResource("5_wisp")]
+enemy_id = &"wisp_04"
+position = Vector2(2350, 370)
+metadata/encounter_id = &"wave_two"
+
+[node name="WanderingSoul03" parent="." groups=["level_enemy"] instance=ExtResource("3_soul")]
+enemy_id = &"soul_03"
+position = Vector2(3140, 424)
+metadata/encounter_id = &"wave_three"
+
+[node name="PaperPuppet03" parent="." groups=["level_enemy"] instance=ExtResource("4_puppet")]
+enemy_id = &"puppet_03"
+position = Vector2(3440, 424)
+metadata/encounter_id = &"wave_three"
+
+[node name="LampWisp03" parent="." groups=["level_enemy"] instance=ExtResource("5_wisp")]
+enemy_id = &"wisp_03"
+position = Vector2(3780, 380)
+metadata/encounter_id = &"wave_three"
+
+[node name="PaperPuppet04" parent="." groups=["level_enemy"] instance=ExtResource("4_puppet")]
+enemy_id = &"puppet_04"
+position = Vector2(4140, 424)
+metadata/encounter_id = &"wave_three"
+
+[node name="WanderingSoul05" parent="." groups=["level_enemy"] instance=ExtResource("3_soul")]
+enemy_id = &"soul_05"
+position = Vector2(4300, 424)
+metadata/encounter_id = &"wave_three"
+
+[node name="RiftContractAttendant" parent="." groups=["level_enemy"] instance=ExtResource("6_elite")]
+enemy_id = &"corridor_elite"
+position = Vector2(3980, 424)
+metadata/encounter_id = &"wave_three"
+
+[node name="BossRedYan" parent="." groups=["level_enemy"] instance=ExtResource("7_boss")]
+position = Vector2(6800, 410)
+
+[node name="CorridorAltar" parent="." instance=ExtResource("8_altar")]
+position = Vector2(2900, 424)
+
+[node name="Signposts" type="Node2D" parent="."]
+
+[node name="GateRoad" type="Label" parent="Signposts"]
+position = Vector2(100, 110)
+theme_override_colors/font_color = Color(0.72, 0.64, 0.95, 1)
+theme_override_font_sizes/font_size = 26
+text = "祠门夜道\nA/D 行走 · K 跳跃 · J 攻击 · Shift 换形"
+
+[node name="BrokenCorridor" type="Label" parent="Signposts"]
+position = Vector2(2450, 110)
+theme_override_colors/font_color = Color(0.62, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "断碑回廊\nF 净化/激活月坛 · I 打开行囊"
+
+[node name="MoonHall" type="Label" parent="Signposts"]
+position = Vector2(5900, 110)
+theme_override_colors/font_color = Color(1, 0.44, 0.48, 1)
+theme_override_font_sizes/font_size = 26
+text = "残月正殿\n赤魇"
+
+[node name="SealOne" type="StaticBody2D" parent="." groups=["level_seal"]]
+position = Vector2(1500, 380)
+collision_layer = 1
+metadata/seal_id = &"gate_seal"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SealOne"]
+shape = SubResource("CircleShape2D_seal")
+
+[node name="Glyph" type="Polygon2D" parent="SealOne"]
+polygon = PackedVector2Array(-24, 0, 0, -24, 24, 0, 0, 24)
+color = Color(0.98, 0.36, 0.3, 1)
+
+[node name="SealTwo" type="StaticBody2D" parent="." groups=["level_seal"]]
+position = Vector2(4700, 380)
+collision_layer = 1
+metadata/seal_id = &"moon_seal"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SealTwo"]
+shape = SubResource("CircleShape2D_seal")
+
+[node name="Glyph" type="Polygon2D" parent="SealTwo"]
+polygon = PackedVector2Array(-24, 0, 0, -24, 24, 0, 0, 24)
+color = Color(0.98, 0.36, 0.3, 1)
+
+[node name="GateAfterWaveOne" type="StaticBody2D" parent="." groups=["encounter_gate"]]
+position = Vector2(1320, 360)
+metadata/encounter_id = &"wave_one"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GateAfterWaveOne"]
+shape = SubResource("RectangleShape2D_gate")
+[node name="Veil" type="Polygon2D" parent="GateAfterWaveOne"]
+polygon = PackedVector2Array(-16, -110, 16, -110, 16, 110, -16, 110)
+color = Color(0.38, 0.16, 0.66, 0.72)
+
+[node name="GateAfterWaveTwo" type="StaticBody2D" parent="." groups=["encounter_gate"]]
+position = Vector2(2700, 360)
+metadata/encounter_id = &"wave_two"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GateAfterWaveTwo"]
+shape = SubResource("RectangleShape2D_gate")
+[node name="Veil" type="Polygon2D" parent="GateAfterWaveTwo"]
+polygon = PackedVector2Array(-16, -110, 16, -110, 16, 110, -16, 110)
+color = Color(0.32, 0.24, 0.72, 0.72)
+
+[node name="GateAfterWaveThree" type="StaticBody2D" parent="." groups=["encounter_gate"]]
+position = Vector2(4480, 360)
+metadata/encounter_id = &"wave_three"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GateAfterWaveThree"]
+shape = SubResource("RectangleShape2D_gate")
+[node name="Veil" type="Polygon2D" parent="GateAfterWaveThree"]
+polygon = PackedVector2Array(-16, -110, 16, -110, 16, 110, -16, 110)
+color = Color(0.46, 0.12, 0.52, 0.78)
+
+[node name="GateSealPedestal" type="Area2D" parent="."]
+position = Vector2(1440, 424)
+script = ExtResource("20_interaction")
+kind = 0
+interaction_id = &"gate_seal"
+prompt_text = "F 净化祠门封印"
+
+[node name="CorridorCheckpointInteraction" type="Area2D" parent="."]
+position = Vector2(2900, 424)
+script = ExtResource("20_interaction")
+kind = 1
+interaction_id = &"corridor_altar"
+prompt_text = "F 激活回廊月坛"
+
+[node name="CraftAltarInteraction" type="Area2D" parent="."]
+position = Vector2(3600, 424)
+script = ExtResource("20_interaction")
+kind = 2
+interaction_id = &"craft_altar"
+prompt_text = "F 铸造 / 装备 / 存档"
+
+[node name="MoonSealPedestal" type="Area2D" parent="."]
+position = Vector2(4640, 424)
+script = ExtResource("20_interaction")
+kind = 0
+interaction_id = &"moon_seal"
+prompt_text = "F 净化残月封印"
+
+[node name="BossProgressionGate" type="StaticBody2D" parent="." groups=["boss_progression_gate"]]
+position = Vector2(5050, 360)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossProgressionGate"]
+shape = SubResource("RectangleShape2D_gate")
+[node name="Veil" type="Polygon2D" parent="BossProgressionGate"]
+polygon = PackedVector2Array(-18, -110, 18, -110, 18, 110, -18, 110)
+color = Color(0.82, 0.18, 0.26, 0.8)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="Hud" parent="CanvasLayer" instance=ExtResource("9_hud")]
+
+[node name="InventoryPanel" parent="CanvasLayer" instance=ExtResource("10_inventory")]
+visible = false
+offset_left = 840.0
+offset_top = 18.0
+offset_right = 1260.0
+offset_bottom = 358.0
+
+[node name="AltarPanel" parent="CanvasLayer" instance=ExtResource("11_altar_panel")]
+visible = false
+offset_left = 20.0
+offset_top = 440.0
+offset_right = 300.0
+offset_bottom = 550.0
+
+[node name="LevelUpPanel" parent="CanvasLayer" instance=ExtResource("12_level_up")]
+offset_left = 485.0
+offset_top = 180.0
+offset_right = 795.0
+offset_bottom = 350.0
+
+[node name="SavePanel" parent="CanvasLayer" instance=ExtResource("13_save_panel")]
+visible = false
+offset_left = 880.0
+offset_top = 370.0
+offset_right = 1240.0
+offset_bottom = 625.0
+
+[node name="EpiloguePanel" type="PanelContainer" parent="CanvasLayer"]
+visible = false
+offset_left = 340.0
+offset_top = 200.0
+offset_right = 940.0
+offset_bottom = 420.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Text" type="Label" parent="CanvasLayer/EpiloguePanel"]
+theme_override_colors/font_color = Color(0.86, 0.75, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "残月祠已归于寂静\n赤魇核心已收入囊中。\n若掉落赤魇灯匣，已在战利品中揭示。"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[connection signal="seal_offers_available" from="Director" to="CanvasLayer/LevelUpPanel" method="present_from_game_state"]
+[connection signal="seal_selected" from="CanvasLayer/LevelUpPanel" to="Director" method="on_seal_selected"]

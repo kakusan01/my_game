@@ -1,0 +1,29 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/inventory_panel.gd" id="1"]
+
+[node name="InventoryPanel" type="PanelContainer"]
+offset_right = 420.0
+offset_bottom = 340.0
+script = ExtResource("1")
+
+[node name="Margin" type="MarginContainer" parent="."]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+
+[node name="Title" type="Label" parent="Margin/VBox"]
+text = "行囊与装备"
+
+[node name="Level" type="Label" parent="Margin/VBox"]
+
+[node name="Materials" type="Label" parent="Margin/VBox"]
+
+[node name="Slots" type="Label" parent="Margin/VBox"]
+
+[node name="SetEffects" type="Label" parent="Margin/VBox"]
+
+[node name="EquipmentControls" type="VBoxContainer" parent="Margin/VBox"]

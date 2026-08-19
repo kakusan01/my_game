@@ -3,3 +3,5 @@
 .godot/
 .import/
 *.tmp
+__pycache__/
+/build/web/
